@@ -41,7 +41,7 @@ th{position:sticky;top:0;background:var(--hdr);color:#111;padding:9px 8px;text-a
 td{padding:8px;border-bottom:1px solid #1c1c1c;text-align:center;vertical-align:middle;line-height:1.5}
 tbody tr{cursor:pointer}tbody tr:hover{background:#151515}
 td img{width:46px;height:46px;border:2px solid #c9a227;border-radius:4px;object-fit:cover;display:block;margin:auto}
-.nm{font-weight:600}
+.nm{font-weight:600}.ability-text{min-width:150px;max-width:260px;color:#e8e8e8;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .lv-Mystic{color:#3df0a0}.lv-Ultimate{color:#d63cff}.lv-Legend,.lv-Legendary{color:#ffb020}.lv-High{color:#6ab0ff}.lv-Rare{color:#8ad}.lv-Unique{color:#B56CFF}.lv-Rare{color:#FFD700}.lv-Legend{color:#FF922B}.lv-Mystic{color:#40E0D0}
 .a{color:var(--atk)}.d{color:var(--def)}.h{color:var(--hp)}.s{color:var(--sp)}.c{color:var(--cri)}.dc{color:var(--dcri)}
 .orb-hitdef{color:#35c759}.orb-gripdef{color:#a855f7}.orb-teamatk{color:#6d28d9}.orb-hitatk{color:#ff922b}.orb-gripatk{color:#38bdf8}
@@ -198,7 +198,7 @@ body{
     <button class="btn ghost" id="close">ปิด</button>
   </div>
   <div class="tw"><table><thead><tr>
-    <th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>ATTACK</th><th>DEFEND</th><th>HP</th><th>SP</th><th>CRI</th><th>D.CRI</th><th>A.ATK</th><th>A.DEF</th>
+    <th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>ABILITY</th><th>ATTACK</th><th>DEFEND</th><th>HP</th><th>SP</th><th>CRI</th><th>D.CRI</th><th>A.ATK</th><th>A.DEF</th>
   </tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
 </dialog>
 
@@ -214,7 +214,7 @@ const CUSTOM_FIELDS = [
 const emptyCustomStats = () => Object.fromEntries(CUSTOM_FIELDS.map(([,key])=>[key,0]));
 let customSets = [{id:1,name:"Custom Set #1",stats:emptyCustomStats()}];
 let nextCustomId = 2;
-const COLS = ["id","name","level","image_url","hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","d_cri","a_atk","a_def"];
+const COLS = ["id","name","level","image_url","ability","hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","d_cri","a_atk","a_def"];
 // slot: key = ไอดีช่อง, tab = ชื่อแท็บใน Google Sheet, label = ชื่อที่แสดง
 const ROWS = [
   [{k:"hair",tab:"hair",l:"Hair"},{k:"top",tab:"top",l:"Top"},{k:"pants",tab:"pants",l:"Pants"},{k:"accs",tab:"accs",l:"Accessory"},{k:"ring",tab:"ring",l:"Ring"}],
@@ -256,6 +256,9 @@ const cache = {};
 let picked = {}, extra = {}, base = {...DEF_BASE}, level = 55, editing = false, cur = null;
 const $ = s => document.querySelector(s);
 const n = v => Number(v) || 0;
+const escHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[ch]));
 
 function load(d){
   picked = d.picked || {}; extra = d.extra || {};
@@ -492,7 +495,8 @@ function rowHTML(it,idx){
   return `<tr data-i="${idx}">
     <td>${it.image_url?`<img src="${it.image_url}" alt="" loading="lazy">`:""}</td>
     <td class="nm">${it.name}</td>
-    <td class="lv-${it.level}">${it.level}</td>
+    <td class="lv-${escHTML(it.level)}">${escHTML(it.level)}</td>
+    <td class="ability-text">${!isOrb && String(it.ability || "").trim() ? escHTML(it.ability).replace(/\r?\n/g,"<br>") : ""}</td>
     <td>${isOrb ? orbAttack : `${line("a","hit Atk",it.hit_atk)}${line("a","grip Atk",it.grip_atk)}${line("a","team Atk",it.team_atk)}${line("a","double Atk",it.double_atk)}${line("a","special Atk",it.special_atk)}`}</td>
     <td>${isOrb ? orbDefend : `${line("d","hit Def",it.hit_def)}${line("d","grip Def",it.grip_def)}${line("d","team Def",it.team_def)}${line("d","double Def",it.double_def)}${line("d","special Def",it.special_def)}`}</td>
     <td class="h">${isOrb ? orbCell("hp") : (n(it.hp)?"hp +"+it.hp:"")}</td>
@@ -505,7 +509,7 @@ function rowHTML(it,idx){
 let list = [];
 function paint(){
   const q = $("#q").value.trim().toLowerCase();
-  const rows = list.map((it,i)=>[it,i]).filter(([it])=>!q || String(it.name).toLowerCase().includes(q));
+  const rows = list.map((it,i)=>[it,i]).filter(([it])=>!q || String(it.name || "").toLowerCase().includes(q) || String(it.ability || "").toLowerCase().includes(q));
   $("#tb").innerHTML = rows.map(([it,i])=>rowHTML(it,i)).join("");
   $("#empty").hidden = rows.length > 0;
   $("#empty").textContent = "ไม่พบไอเทม";

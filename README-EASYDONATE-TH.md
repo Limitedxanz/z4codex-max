@@ -47,3 +47,13 @@ Leaderboard iframe เดิมยังคงอยู่ในหน้าเ�
 หมายเหตุ: API response ที่ทดสอบได้มี `data.histories`, `totalPage`, `donatorName`,
 `amount` และ `status` จึงใช้ฟิลด์เหล่านี้ในการจัดอันดับ หาก EasyDonate เปลี่ยน schema
 หรือมีรายการมากกว่า 20 หน้า ต้องปรับ pagination เพิ่มเติม
+
+
+## ช่อง Nickname (Title Database)
+
+- ช่องสุดท้ายของแถวอุปกรณ์เปิดใช้งานเป็นช่อง `Nickname`
+- ใช้ไอคอนเริ่มต้นจาก `img/nickname.png`
+- ดึงรายการจากแท็บ Google Sheets ชื่อ `title` (ตัวพิมพ์เล็ก)
+- ตัวอ่านข้อมูลอิงชื่อหัวคอลัมน์จาก Google Sheets จึงรองรับทั้ง `name` และ `title`
+- รองรับ `image_url`, `ability` และค่าสเตตัสตามชื่อคอลัมน์ในฐานข้อมูล
+- เมื่อเลือก Nickname แล้ว รูปจาก `image_url` จะแสดงแทนไอคอน และค่าสเตตัสจะถูกรวมด้วยระบบคำนวณเดิม
