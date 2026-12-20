@@ -1,14 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<link rel="icon" href="/favicon.ico?v=z4-favicon-20261221" sizes="any">
-<link rel="shortcut icon" href="/favicon.ico?v=z4-favicon-20261221">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=z4-favicon-20261221">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=z4-favicon-20261221">
-<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=z4-favicon-20261221">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=z4-favicon-20261221">
-<link rel="manifest" href="/site.webmanifest?v=z4-favicon-20261221">
-<meta name="theme-color" content="#000000">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Z4 CODEX - Feedback</title>
@@ -586,20 +578,20 @@ form.addEventListener("submit", async (event) => {
       item_name: addItem ? itemNameInput.value.trim() : null,
       message: messageInput.value.trim(),
       image_paths: uploadedPaths,
-      hit_atk: addItem ? Number(document.getElementById("statHitAtk").value || 0) : null,
-      grip_atk: addItem ? Number(document.getElementById("statGripAtk").value || 0) : null,
-      team_atk: addItem ? Number(document.getElementById("statTeamAtk").value || 0) : null,
-      double_atk: addItem ? Number(document.getElementById("statDoubleAtk").value || 0) : null,
-      special_atk: addItem ? Number(document.getElementById("statSpecialAtk").value || 0) : null,
-      hit_def: addItem ? Number(document.getElementById("statHitDef").value || 0) : null,
-      grip_def: addItem ? Number(document.getElementById("statGripDef").value || 0) : null,
-      team_def: addItem ? Number(document.getElementById("statTeamDef").value || 0) : null,
-      double_def: addItem ? Number(document.getElementById("statDoubleDef").value || 0) : null,
-      special_def: addItem ? Number(document.getElementById("statSpecialDef").value || 0) : null,
-      hp: addItem ? Number(document.getElementById("statHp").value || 0) : null,
-      sp: addItem ? Number(document.getElementById("statSp").value || 0) : null,
-      cri: addItem ? Number(document.getElementById("statCri").value || 0) : null,
-      cri_dmg: addItem ? Number(document.getElementById("statCriDmg").value || 0) : null
+      hit_atk: Number(document.getElementById("statHitAtk").value || 0),
+      grip_atk: Number(document.getElementById("statGripAtk").value || 0),
+      team_atk: Number(document.getElementById("statTeamAtk").value || 0),
+      double_atk: Number(document.getElementById("statDoubleAtk").value || 0),
+      special_atk: Number(document.getElementById("statSpecialAtk").value || 0),
+      hit_def: Number(document.getElementById("statHitDef").value || 0),
+      grip_def: Number(document.getElementById("statGripDef").value || 0),
+      team_def: Number(document.getElementById("statTeamDef").value || 0),
+      double_def: Number(document.getElementById("statDoubleDef").value || 0),
+      special_def: Number(document.getElementById("statSpecialDef").value || 0),
+      hp: Number(document.getElementById("statHp").value || 0),
+      sp: Number(document.getElementById("statSp").value || 0),
+      cri: Number(document.getElementById("statCri").value || 0),
+      cri_dmg: Number(document.getElementById("statCriDmg").value || 0)
     };
 
     const { error } = await supabaseClient.from(SUPABASE_TABLE).insert(payload);
