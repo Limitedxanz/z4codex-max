@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Z4 CODEX - Admin Dashboard</title>
+<link rel="icon" href="/favicon.ico?v=z4-admin-20261221"><link rel="shortcut icon" href="/favicon.ico?v=z4-admin-20261221">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=z4-admin-20261221">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#151515;--panel2:#101010;--line:#2b2b2b;--text:#eee;--muted:#929292;--gold:#f5a000;--yellow:#fcc200;--green:#39c982;--red:#ff6868;--blue:#66adff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#3a210b 0,transparent 42%),var(--bg);color:var(--text);font-family:Poppins,"Noto Sans Thai",sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto 20px;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(16,16,16,.96);border:1px solid rgba(255,255,255,.09);border-radius:12px}.nav-brand{font-weight:800;color:#fff;font-size:18px}.nav-brand span{color:var(--yellow)}.nav-links{display:flex;gap:8px;flex-wrap:wrap}.nav-link{color:#bbb;font-size:13px;padding:8px 13px;border-radius:7px}.nav-link:hover,.nav-link.active{color:var(--yellow);background:#f5a0001c}
+.container{width:min(1380px,calc(100% - 28px));margin:0 auto 50px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:24px 0}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:700}.page-head h1{margin:4px 0;font-size:clamp(25px,4vw,36px);color:var(--yellow)}.sub{margin:0;color:var(--muted);font-size:13px}.panel{background:linear-gradient(145deg,#191919,#111);border:1px solid var(--line);border-radius:15px;padding:22px;box-shadow:0 14px 40px #0006}.login-wrap{width:min(460px,100%);margin:8vh auto}.login-wrap h2{margin:0 0 6px;color:var(--yellow)}label{display:block;font-size:12px;color:#ddd;margin:14px 0 6px}input,select,textarea{width:100%;background:#090909;border:1px solid #393939;border-radius:8px;color:#fff;padding:11px 12px;font:inherit;font-size:13px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 2px #f5a00022}button{font:inherit;cursor:pointer}.btn{border:0;border-radius:8px;padding:10px 16px;background:linear-gradient(135deg,#ffb000,#d88700);color:#17110a;font-weight:700;font-size:13px}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#252525;color:#eee;border:1px solid #414141}.btn.danger{background:#4b1717;color:#ffaaaa;border:1px solid #713232}.btn.good{background:#123d2b;color:#8df0bd;border:1px solid #236746}.btn.small{padding:7px 11px;font-size:11px}.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.notice{margin-top:14px;padding:10px 12px;border:1px solid #3b3425;border-radius:8px;color:#e7c36a;background:#211b10;font-size:12px;line-height:1.6}.error{color:#ff9b9b}.hidden{display:none!important}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.user-chip{font-size:11px;color:#bbb}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.stat{background:#101010;border:1px solid var(--line);border-radius:11px;padding:15px}.stat .num{font-size:27px;font-weight:800;color:var(--yellow)}.stat .lbl{font-size:11px;color:var(--muted)}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.filter{border:1px solid #383838;background:#141414;color:#bbb;border-radius:8px;padding:8px 13px;font-size:12px}.filter.active{background:#3a2b0b;border-color:#9b6a00;color:#ffd34d}.toolbar{display:grid;grid-template-columns:minmax(220px,1fr) 190px;gap:10px;margin-bottom:14px}.queue{display:grid;gap:13px}.submission{background:#101010;border:1px solid #303030;border-radius:12px;padding:16px}.submission-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.submission h3{margin:0 0 5px;font-size:16px;color:#fff;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted);line-height:1.7}.badge{display:inline-flex;align-items:center;border-radius:99px;padding:4px 9px;font-size:10px;font-weight:700;white-space:nowrap;background:#292929;color:#ccc}.badge.pending{background:#4a330a;color:#ffd36b}.badge.in_review{background:#12354d;color:#8acaff}.badge.revision{background:#34214a;color:#d9adff}.badge.approved,.badge.reviewed{background:#123d2b;color:#8df0bd}.badge.rejected{background:#4b1717;color:#ffaaaa}.details{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;margin-top:14px}.message{white-space:pre-wrap;overflow-wrap:anywhere;color:#ddd;font-size:12px;line-height:1.7}.item-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.stat-cell{background:#191919;border:1px solid #292929;border-radius:7px;padding:7px 9px;display:flex;justify-content:space-between;gap:8px;font-size:11px}.stat-cell span:first-child{color:#aaa}.stat-cell b{color:#f4c34e;font-variant-numeric:tabular-nums}.images{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.images img{width:100px;height:100px;object-fit:contain;background:#080808;border:1px solid #6b4a12;border-radius:8px}.admin-note{margin-top:12px;color:#b8b8b8;font-size:11px;border-left:2px solid var(--gold);padding-left:9px}.empty{padding:42px 15px;text-align:center;color:var(--muted);border:1px dashed #383838;border-radius:12px}.loading{text-align:center;padding:35px;color:var(--muted)}.footnote{color:#777;font-size:10px;margin-top:20px;line-height:1.7}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.details{grid-template-columns:1fr}.item-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.images img{width:82px;height:82px}.panel{padding:16px}.toolbar{grid-template-columns:1fr}.site-nav{margin:10px 10px 16px}.container{width:calc(100% - 20px)}}
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Main navigation"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Admin</a></div></nav>
+<main class="container">
+  <section id="loginView" class="login-wrap panel">
+    <div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Admin Dashboard</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
+    <form id="loginForm"><label for="loginEmail">อีเมลผู้ดูแล</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="admin@example.com"><label for="loginPassword">รหัสผ่าน</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="รหัสผ่าน"><div class="btn-row"><button class="btn" id="loginButton" type="submit">เข้าสู่ระบบ</button></div></form>
+    <div id="loginMessage" class="notice">หน้านี้สงวนสิทธิ์สำหรับบัญชีที่ได้รับ Role ในตาราง admin_roles เท่านั้น</div>
+  </section>
+  <section id="deniedView" class="login-wrap panel hidden"><h2>ไม่มีสิทธิ์เข้าถึง</h2><p class="sub">บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin ใน Z4 CODEX</p><div class="btn-row"><button class="btn secondary" id="deniedLogout">ออกจากระบบ</button><a class="btn" href="index.html">กลับหน้าหลัก</a></div></section>
+  <section id="dashboardView" class="hidden">
+    <header class="page-head"><div><div class="eyebrow">CONTROL CENTER</div><h1>Admin Dashboard</h1><p class="sub">จัดการ Item Submission และ Feedback ของ Z4 CODEX</p></div><div class="topbar"><span class="user-chip" id="userEmail"></span><button class="btn secondary small" id="refreshButton">รีเฟรชข้อมูล</button><button class="btn danger small" id="logoutButton">ออกจากระบบ</button></div></header>
+    <div class="stats"><div class="stat"><div class="num" id="countPending">0</div><div class="lbl">รอตรวจสอบทั้งหมด</div></div><div class="stat"><div class="num" id="countItems">0</div><div class="lbl">ข้อเสนอไอเทม</div></div><div class="stat"><div class="num" id="countFeedback">0</div><div class="lbl">Feedback</div></div><div class="stat"><div class="num" id="countApproved">0</div><div class="lbl">อนุมัติแล้ว</div></div></div>
+    <div class="filters" id="filters"><button class="filter active" data-filter="pending">รอตรวจสอบ</button><button class="filter" data-filter="all">ทั้งหมด</button><button class="filter" data-filter="in_review">กำลังตรวจสอบ</button><button class="filter" data-filter="revision">รอแก้ไข</button><button class="filter" data-filter="approved">อนุมัติแล้ว</button><button class="filter" data-filter="rejected">ไม่อนุมัติ</button><button class="filter" data-filter="reviewed">Feedback ที่อ่านแล้ว</button></div>
+    <div class="toolbar"><input id="searchInput" type="search" placeholder="ค้นหาชื่อไอเทม ชื่อผู้ส่ง หรือรายละเอียด..."><select id="typeFilter"><option value="all">ทุกประเภทข้อมูล</option><option value="add_item">Add New Item</option><option value="feedback">Feedback</option></select></div>
+    <div id="queue" class="queue"><div class="loading">กำลังโหลดข้อมูล...</div></div>
+    <p class="footnote">การอนุมัติจะสร้างรายการลงในตาราง items, item_stats และ item_images ภายในธุรกรรมเดียวกัน ข้อมูล Google Sheets เดิมยังไม่ถูกแก้ไขในขั้นตอนนี้</p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://oqqfqisyvjroeuzusyni.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gcevF9tTAJ-R2z5YghwL5Q_WZsNdVhM";
+const BUCKET = "new-item-images";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = (s) => document.querySelector(s);
+const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const statFields = [["HitAtk","hit_atk"],["GripAtk","grip_atk"],["TeamAtk","team_atk"],["DoubleAtk","double_atk"],["SpecialAtk","special_atk"],["HitDef","hit_def"],["GripDef","grip_def"],["TeamDef","team_def"],["DoubleDef","double_def"],["SpecialDef","special_def"],["HP","hp"],["SP","sp"],["Cri","cri"],["Cri Dmg","cri_dmg"]];
+let submissions = [], activeFilter = "pending", currentUser = null;
+const statusNames = {pending:"รอตรวจสอบ",in_review:"กำลังตรวจสอบ",revision:"รอแก้ไข",approved:"อนุมัติแล้ว",rejected:"ไม่อนุมัติ",reviewed:"อ่านแล้ว"};
+function show(view){["loginView","deniedView","dashboardView"].forEach(id=>$("#"+id).classList.toggle("hidden",id!==view));}
+function setLoginMessage(message,isError=false){const el=$("#loginMessage");el.textContent=message;el.classList.toggle("error",isError);}
+async function checkAdmin(session){
+  currentUser=session?.user||null;
+  if(!currentUser){show("loginView");return;}
+  $("#userEmail").textContent=currentUser.email||"Admin";
+  const {data,error}=await db.from("admin_roles").select("role").eq("user_id",currentUser.id).maybeSingle();
+  if(error){show("loginView");setLoginMessage("ตรวจสอบสิทธิ์ไม่สำเร็จ: "+error.message,true);return;}
+  if(!data){show("deniedView");return;}
+  show("dashboardView");await loadSubmissions();
+}
+async function signOut(){await db.auth.signOut();currentUser=null;show("loginView");}
+$("#loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();const btn=$("#loginButton");btn.disabled=true;btn.textContent="กำลังเข้าสู่ระบบ...";
+  const {data,error}=await db.auth.signInWithPassword({email:$("#loginEmail").value.trim(),password:$("#loginPassword").value});
+  btn.disabled=false;btn.textContent="เข้าสู่ระบบ";
+  if(error){setLoginMessage("เข้าสู่ระบบไม่สำเร็จ: "+error.message,true);return;}
+  await checkAdmin(data.session);
+});
+$("#logoutButton").addEventListener("click",signOut);$("#deniedLogout").addEventListener("click",signOut);
+$("#refreshButton").addEventListener("click",loadSubmissions);
+$("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderQueue();});
+$("#searchInput").addEventListener("input",renderQueue);$("#typeFilter").addEventListener("change",renderQueue);
+async function loadSubmissions(){
+  $("#queue").innerHTML='<div class="loading">กำลังโหลดข้อมูล...</div>';
+  const {data,error}=await db.from("feedback_submissions").select("*").order("created_at",{ascending:false}).limit(300);
+  if(error){$("#queue").innerHTML='<div class="empty">โหลดข้อมูลไม่สำเร็จ: '+escapeHtml(error.message)+'</div>';return;}
+  submissions=await Promise.all((data||[]).map(async row=>{
+    const paths=Array.isArray(row.image_paths)?row.image_paths:[];
+    const imageUrls=await Promise.all(paths.map(async path=>{
+      const {data: signed}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
+      if(signed?.signedUrl)return signed.signedUrl;
+      return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    }));
+    return {...row,_imageUrls:imageUrls};
+  }));
+  updateCounts();renderQueue();
+}
+function updateCounts(){
+  $("#countPending").textContent=submissions.filter(x=>["pending","in_review","revision"].includes(x.status)).length;
+  $("#countItems").textContent=submissions.filter(x=>x.submission_type==="add_item").length;
+  $("#countFeedback").textContent=submissions.filter(x=>x.submission_type==="feedback").length;
+  $("#countApproved").textContent=submissions.filter(x=>x.status==="approved").length;
+}
+function renderQueue(){
+  const q=$("#searchInput").value.trim().toLowerCase(), type=$("#typeFilter").value;
+  const rows=submissions.filter(x=>{
+    const filterOk=activeFilter==="all"?true:activeFilter==="pending"?["pending","in_review","revision"].includes(x.status):x.status===activeFilter;
+    const typeOk=type==="all"||x.submission_type===type;
+    const text=[x.item_name,x.name,x.email,x.message,x.feedback_type].join(" ").toLowerCase();
+    return filterOk&&typeOk&&(!q||text.includes(q));
+  });
+  if(!rows.length){$("#queue").innerHTML='<div class="empty">ไม่พบข้อมูลในหมวดนี้</div>';return;}
+  $("#queue").innerHTML=rows.map(cardHtml).join("");
+}
+function cardHtml(x){
+  const isItem=x.submission_type==="add_item";
+  const stats=isItem?'<div class="item-stats">'+statFields.map(([label,key])=>`<div class="stat-cell"><span>${label}</span><b>${escapeHtml(Number(x[key]??0).toLocaleString("en-US"))}</b></div>`).join("")+'</div>':'';
+  const imgs=(x._imageUrls||[]).map((url,i)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="ภาพไอเทม ${i+1}" loading="lazy"></a>`).join("");
+  const date=x.created_at?new Date(x.created_at).toLocaleString("th-TH"):"ไม่ระบุวันที่";
+  let actions='';
+  if(isItem){
+    if(!["approved","rejected"].includes(x.status))actions=`<button class="btn good small" data-action="approved" data-id="${x.id}">อนุมัติและเผยแพร่</button><button class="btn secondary small" data-action="in_review" data-id="${x.id}">กำลังตรวจสอบ</button><button class="btn secondary small" data-action="revision" data-id="${x.id}">ขอให้แก้ไข</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ไม่อนุมัติ</button>`;
+  }else if(x.status!=="reviewed"&&x.status!=="rejected")actions=`<button class="btn good small" data-action="reviewed" data-id="${x.id}">ทำเครื่องหมายว่าอ่านแล้ว</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ปิด / ไม่ดำเนินการ</button>`;
+  return `<article class="submission"><div class="submission-head"><div><h3>${escapeHtml(isItem?(x.item_name||"ไม่ระบุชื่อไอเทม"):(x.feedback_type||"Feedback"))}</h3><div class="meta">${isItem?"Add New Item":"Feedback"} · ${escapeHtml(x.name||"ไม่ระบุชื่อ")} · ${escapeHtml(x.email||"ไม่มีอีเมล")}<br>${escapeHtml(date)} · ID: ${escapeHtml(x.id)}</div></div><span class="badge ${escapeHtml(x.status||"pending")}">${escapeHtml(statusNames[x.status]||"รอตรวจสอบ")}</span></div><div class="details"><div><div class="message">${escapeHtml(x.message||"ไม่มีรายละเอียด")}</div>${stats}${imgs?`<div class="images">${imgs}</div>`:""}${x.admin_note?`<div class="admin-note">หมายเหตุ Admin: ${escapeHtml(x.admin_note)}</div>`:""}</div></div>${actions?`<div class="btn-row">${actions}</div>`:""}</article>`;
+}
+$("#queue").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-action]");if(!btn)return;
+  const id=btn.dataset.id,status=btn.dataset.action,row=submissions.find(x=>x.id===id);if(!row)return;
+  let note="";
+  if(status==="approved"){
+    if(!confirm(`ยืนยันอนุมัติไอเทม “${row.item_name||"รายการนี้"}” และเผยแพร่ลงฐานข้อมูล Supabase?`))return;
+  }else if(status==="rejected"||status==="revision"){
+    note=prompt(status==="revision"?"ระบุสิ่งที่ต้องแก้ไข (จะแสดงเป็นหมายเหตุ Admin):":"ระบุเหตุผลที่ไม่อนุมัติ:","");
+    if(note===null)return;
+  }
+  btn.disabled=true;btn.textContent="กำลังบันทึก...";
+  const {data,error}=await db.rpc("admin_review_submission",{p_submission_id:id,p_status:status,p_note:note});
+  if(error){alert("ดำเนินการไม่สำเร็จ: "+error.message);btn.disabled=false;btn.textContent="ลองอีกครั้ง";return;}
+  alert(status==="approved"?"อนุมัติไอเทมและบันทึกลงฐานข้อมูลแล้ว": "อัปเดตสถานะเรียบร้อยแล้ว");
+  await loadSubmissions();
+});
+(async()=>{const {data,error}=await db.auth.getSession();if(error){setLoginMessage(error.message,true);return;}await checkAdmin(data.session);})();
+db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;show("loginView");}});
+</script>
+</body></html>
