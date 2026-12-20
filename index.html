@@ -244,6 +244,7 @@ body{
   </tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ===== ตั้งค่า =====
 const DE_SHEET_ID = "1CpaT7_FQG00ziKEw9V3JOt7Ubg3ecK36UKfLxENEY40";
@@ -332,7 +333,44 @@ function persistState(){
 }
 
 
-let cbN = 0;
+const SUPABASE_URL = "https://oqqfqisyvjroeuzusyni.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gcevF9tTAJ-R2z5YghwL5Q_WZsNdVhM";
+const supabaseItemsClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const itemCategoryForGroup = groupName => groupName === "normal" ? "Normal" : "DE";
+
+async function loadTab(tab, category = "DE") {
+  const cacheKey = "supabase::" + category + "::" + tab;
+  if (cache[cacheKey]) return cache[cacheKey];
+  const { data, error } = await supabaseItemsClient
+    .from("items")
+    .select("id,name,description,category,item_stats(hit_atk,grip_atk,team_atk,double_atk,special_atk,hit_def,grip_def,team_def,double_def,special_def,hp,sp,cri,cri_dmg),item_images(storage_path,sort_order,is_primary)")
+    .eq("status", "published")
+    .eq("category", category)
+    .order("sort_order", { foreignTable: "item_images", ascending: true });
+  if (error) throw new Error(error.message);
+  const rows = (data || []).map(item => {
+    const stats = Array.isArray(item.item_stats) ? (item.item_stats[0] || {}) : (item.item_stats || {});
+    const images = Array.isArray(item.item_images) ? item.item_images.slice().sort((a,b) => (a.sort_order||0)-(b.sort_order||0)) : [];
+    const primary = images.find(x => x.is_primary) || images[0];
+    const imageUrl = primary?.storage_path
+      ? supabaseItemsClient.storage.from("new-item-images").getPublicUrl(primary.storage_path).data.publicUrl
+      : "";
+    return {
+      id: item.id, name: item.name, title: item.name, level: "", ability: item.description || "", image_url: imageUrl,
+      hit_atk: stats.hit_atk || 0, grip_atk: stats.grip_atk || 0, team_atk: stats.team_atk || 0,
+      double_atk: stats.double_atk || 0, special_atk: stats.special_atk || 0,
+      hit_def: stats.hit_def || 0, grip_def: stats.grip_def || 0, team_def: stats.team_def || 0,
+      double_def: stats.double_def || 0, special_def: stats.special_def || 0,
+      hp: stats.hp || 0, sp: stats.sp || 0, cri: stats.cri || 0, d_cri: stats.cri_dmg || 0,
+      a_atk: 0, a_def: 0
+    };
+  });
+  cache[cacheKey] = rows;
+  return rows;
+}
+
+/* Legacy Google Sheets loader removed: approved items now come from Supabase. */
+/* let cbN = 0;
 function loadTab(tab, sheetId = DE_SHEET_ID){
   const cacheKey = sheetId + "::" + tab;
   if(cache[cacheKey]) return Promise.resolve(cache[cacheKey]);
@@ -384,6 +422,7 @@ function loadTab(tab, sheetId = DE_SHEET_ID){
   });
 }
 
+*/
 /* ---- คำนวณสเตตัส ----
    A.ATK / A.DEF ที่กรอกในช่อง จะบวกเพิ่มให้ทุกค่า ATK / DEF ที่ไอเทมชิ้นนั้นมี (ค่าที่มากกว่า 0) */
 function orbKind(name){
@@ -644,7 +683,7 @@ async function openPicker(s, groupName = "de"){
   $("#q").value = "";
   $("#tb").innerHTML = ""; $("#empty").hidden = false; $("#empty").textContent = "กำลังโหลด...";
   $("#dlg").showModal();
-  try { list = await loadTab(s.tab, groupName === "normal" ? NORMAL_SHEET_ID : DE_SHEET_ID); paint(); }
+  try { list = await loadTab(s.tab, itemCategoryForGroup(groupName)); paint(); }
   catch(e){ $("#empty").textContent = "โหลดข้อมูลไม่สำเร็จ: " + e.message; }
 }
 
