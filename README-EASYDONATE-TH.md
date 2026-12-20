@@ -57,3 +57,12 @@ Leaderboard iframe เดิมยังคงอยู่ในหน้าเ�
 - ตัวอ่านข้อมูลอิงชื่อหัวคอลัมน์จาก Google Sheets จึงรองรับทั้ง `name` และ `title`
 - รองรับ `image_url`, `ability` และค่าสเตตัสตามชื่อคอลัมน์ในฐานข้อมูล
 - เมื่อเลือก Nickname แล้ว รูปจาก `image_url` จะแสดงแทนไอคอน และค่าสเตตัสจะถูกรวมด้วยระบบคำนวณเดิม
+
+
+## Favicon / ไอคอนเว็บไซต์
+
+- ไฟล์ไอคอนอยู่ที่ root: `favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, `favicon-48x48.png`
+- ไฟล์ Apple/Android และ `site.webmanifest` อยู่ที่ root เช่นกัน
+- `index.html` และ `feedback.html` อ้างอิงด้วย absolute path (`/favicon...`)
+- `vercel.json` ตั้ง Cache-Control ให้ตรวจสอบไฟล์ใหม่เป็นระยะ ลดการค้างของไอคอนเก่า
+- หากเปลี่ยนโลโก้ ให้เปลี่ยนชุดไฟล์ไอคอนและค่า `v=` ในทั้งสองหน้า
