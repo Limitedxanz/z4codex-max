@@ -1,0 +1,38 @@
+# Z4 CODEX — Vercel + EasyDonate API
+
+โปรเจกต์นี้เป็น Static HTML และมี Vercel Serverless Function เพิ่มใน `api/easydonate.js`
+
+## Environment Variable
+
+ตั้งค่าใน Vercel → Project → Settings → Environment Variables
+
+- Name: `EASYDONATE_API_KEY`
+- Type: Secret
+- Environment: Production (และ Preview หากต้องการทดสอบ Preview)
+
+ห้ามใส่ API Key ลงใน `index.html`, JavaScript ฝั่ง browser หรือ Git repository
+
+## API route
+
+หลัง Deploy แล้ว ทดสอบได้ที่:
+
+`https://<your-domain>/api/easydonate?page=1`
+
+Route นี้จะส่งคำขอจาก Server ไปยัง EasyDonate:
+
+`GET https://api.easydonate.app/api/v1/donations?page=1`
+
+โดยแนบ `Authorization: Bearer <EASYDONATE_API_KEY>` ฝั่ง Server เท่านั้น
+
+## Error ที่อาจพบ
+
+- `500`: ยังไม่ได้ตั้ง `EASYDONATE_API_KEY` ใน Environment ของ Deployment นี้
+- `401`: EasyDonate ไม่ยอมรับ API Key
+- `403`: API Key ยังไม่มี scope `read:donations` หรือบัญชียังไม่ได้รับสิทธิ์ API Closed Alpha
+- `429`: เกิน Rate Limit ของ EasyDonate
+
+หลังแก้ Environment Variables ต้อง Redeploy เพื่อให้ Function ใช้ค่าใหม่
+
+## หมายเหตุ
+
+Leaderboard iframe เดิมยังคงอยู่ในหน้าเว็บและไม่ได้ถูกเปลี่ยนแปลง การแสดงข้อมูลจาก API โดยตรงจะต้องตรวจสอบโครงสร้าง JSON ที่บัญชี EasyDonate ส่งกลับมาก่อน เพื่อ map ชื่อผู้โดเนท ยอดรวม และช่วงเวลาจัดอันดับให้ถูกต้อง
