@@ -42,8 +42,9 @@ td{padding:8px;border-bottom:1px solid #1c1c1c;text-align:center;vertical-align:
 tbody tr{cursor:pointer}tbody tr:hover{background:#151515}
 td img{width:46px;height:46px;border:2px solid #c9a227;border-radius:4px;object-fit:cover;display:block;margin:auto}
 .nm{font-weight:600}
-.lv-Mystic{color:#3df0a0}.lv-Ultimate{color:#d63cff}.lv-Legend,.lv-Legendary{color:#ffb020}.lv-High{color:#6ab0ff}.lv-Rare{color:#8ad}
+.lv-Mystic{color:#3df0a0}.lv-Ultimate{color:#d63cff}.lv-Legend,.lv-Legendary{color:#ffb020}.lv-High{color:#6ab0ff}.lv-Rare{color:#8ad}.lv-Unique{color:#B56CFF}.lv-Rare{color:#FFD700}.lv-Legend{color:#FF922B}.lv-Mystic{color:#40E0D0}
 .a{color:var(--atk)}.d{color:var(--def)}.h{color:var(--hp)}.s{color:var(--sp)}.c{color:var(--cri)}.dc{color:var(--dcri)}
+.orb-hitdef{color:#35c759}.orb-gripdef{color:#a855f7}.orb-teamatk{color:#6d28d9}.orb-hitatk{color:#ff922b}.orb-gripatk{color:#38bdf8}
 .empty{padding:30px;text-align:center;color:var(--dim)}
 @media(max-width:640px){.stats span{width:64px;font-size:11px}.box{width:50px;height:50px}}
 
@@ -170,7 +171,7 @@ body{
 </main>
 <section class="ab">
   <div class="ab-top">
-    <h2>All Ability</h2>
+    <h2>Ability</h2>
     <div class="ab-btns">
       <button class="btn" id="edit" type="button"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span id="editTxt">Edit Stats</span></button>
       <button class="btn" id="save" type="button"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span>Save Data</span></button>
@@ -197,7 +198,7 @@ body{
     <button class="btn ghost" id="close">ปิด</button>
   </div>
   <div class="tw"><table><thead><tr>
-    <th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>HIT</th><th>DEF</th><th>HP</th><th>SP</th><th>CRI</th><th>D.CRI</th>
+    <th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>ATTACK</th><th>DEFEND</th><th>HP</th><th>SP</th><th>CRI</th><th>D.CRI</th><th>A.ATK</th><th>A.DEF</th>
   </tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
 </dialog>
 
@@ -213,7 +214,7 @@ const CUSTOM_FIELDS = [
 const emptyCustomStats = () => Object.fromEntries(CUSTOM_FIELDS.map(([,key])=>[key,0]));
 let customSets = [{id:1,name:"Custom Set #1",stats:emptyCustomStats()}];
 let nextCustomId = 2;
-const COLS = ["id","name","level","image_url","hit_atk","special_atk","double_atk","grip_atk","hit_def","grip_def","double_def","team_def","special_def","hp","sp","cri","d_cri"];
+const COLS = ["id","name","level","image_url","hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","d_cri","a_atk","a_def"];
 // slot: key = ไอดีช่อง, tab = ชื่อแท็บใน Google Sheet, label = ชื่อที่แสดง
 const ROWS = [
   [{k:"hair",tab:"hair",l:"Hair"},{k:"top",tab:"top",l:"Top"},{k:"pants",tab:"pants",l:"Pants"},{k:"accs",tab:"accs",l:"Accessory"},{k:"ring",tab:"ring",l:"Ring"}],
@@ -221,8 +222,8 @@ const ROWS = [
   Array.from({length:9},(_,i)=>({k:"orb"+(i+1),tab:"orb",l:"Orb "+(i+1),orb:true}))
 ];
 // ==================
-const DEF_BASE = {hit_atk:510,grip_atk:510,team_atk:510,double_atk:510,special_atk:510,
-  hit_def:510,grip_def:510,team_def:510,double_def:510,special_def:510,hp:7000,sp:3500,cri:6,d_cri:50};
+const DEF_BASE = {hit_atk:732,grip_atk:732,team_atk:732,double_atk:732,special_atk:732,
+  hit_def:583,grip_def:583,team_def:583,double_def:583,special_def:583,hp:9299,sp:4006,cri:8,d_cri:50};
 
 const ICONS = {
   hair:'<path d="M32 5C17 5 9 17 11 33c1 8 4 13 8 17l1-9c-1-6 1-11 4-15 7-1 14-5 18-11 3 4 5 9 5 15l1 11c4-4 7-9 8-17C58 17 47 5 32 5z"/><ellipse class="d" cx="32" cy="38" rx="10" ry="13"/>',
@@ -301,14 +302,43 @@ function loadTab(tab){
 
 /* ---- คำนวณสเตตัส ----
    A.ATK / A.DEF ที่กรอกในช่อง จะบวกเพิ่มให้ทุกค่า ATK / DEF ที่ไอเทมชิ้นนั้นมี (ค่าที่มากกว่า 0) */
+function orbKind(name){
+  const s = String(name || "").trim().toLowerCase().replace(/[\s-]+/g,"_");
+  if(s.startsWith("yellow")) return "cri";
+  if(s.startsWith("blue")) return "sp";
+  if(s.startsWith("red")) return "hp";
+  if(s.startsWith("white")) return "d_cri";
+  if(s.startsWith("green")) return "hit_def";
+  if(s.startsWith("purple")) return "grip_def";
+  if(s.startsWith("violet")) return "team_atk";
+  if(s.startsWith("orange")) return "hit_atk";
+  if(s.startsWith("sky_blue") || s.startsWith("skyblue")) return "grip_atk";
+  return "";
+}
+// อ่านค่าจากคอลัมน์สเตตัสที่เกี่ยวข้อง โดยให้คอลัมน์ตรงกับประเภท Orb มาก่อน
+function orbValue(it, target){
+  const keys = [target,"hit_atk","grip_atk","team_atk","double_atk","special_atk",
+    "hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","d_cri"];
+  for(const key of [...new Set(keys)]){
+    const value = n(it && it[key]);
+    if(value !== 0) return value;
+  }
+  return 0;
+}
 function bonus(){
   const b = {hit_atk:0,grip_atk:0,team_atk:0,double_atk:0,special_atk:0,
     hit_def:0,grip_def:0,team_def:0,double_def:0,special_def:0,hp:0,sp:0,cri:0,d_cri:0};
   for(const k in picked){
-    const it = picked[k], ea = n(extra[k] && extra[k].a), ed = n(extra[k] && extra[k].d);
-    const A = v => n(v) > 0 ? n(v) + ea : 0, D = v => n(v) > 0 ? n(v) + ed : 0;
-    b.hit_atk += A(it.hit_atk); b.grip_atk += A(it.grip_atk); b.double_atk += A(it.double_atk);
-    b.team_atk += A(it.double_atk);            // TeamAtk ใช้ค่าเดียวกับ DoubleAtk
+    const it = picked[k];
+    if(String(k).startsWith("orb")){
+      const target = orbKind(it.name), value = orbValue(it, target);
+      if(target && value) b[target] += value;
+      continue;
+    }
+    const ea = n(extra[k] && extra[k].a), ed = n(extra[k] && extra[k].d);
+    const A = v => n(v) > 0 ? n(v) + ea + n(it.a_atk) : 0, D = v => n(v) > 0 ? n(v) + ed + n(it.a_def) : 0;
+    b.hit_atk += A(it.hit_atk); b.grip_atk += A(it.grip_atk); b.team_atk += A(it.team_atk);
+    b.double_atk += A(it.double_atk);
     b.special_atk += A(it.special_atk);
     b.hit_def += D(it.hit_def); b.grip_def += D(it.grip_def); b.team_def += D(it.team_def);
     b.double_def += D(it.double_def); b.special_def += D(it.special_def);
@@ -450,16 +480,26 @@ $("#lvl").addEventListener("change", e => { if(e.target.id === "lvin") level = N
 
 const line = (cls,label,v) => n(v) ? `<div class="${cls}">${label} +${v}</div>` : "";
 function rowHTML(it,idx){
+  const isOrb = cur && cur.tab === "orb";
+  const orbStat = isOrb ? orbKind(it.name) : "";
+  const orbVal = isOrb ? orbValue(it, orbStat) : 0;
+  const orbLabels = {hit_atk:"HitATK",grip_atk:"GripATK",team_atk:"TeamATK",hit_def:"HitDef",grip_def:"GripDef",hp:"HP",sp:"SP",cri:"CRI",d_cri:"D.CRI"};
+  const orbClasses = {hit_atk:"orb-hitatk",grip_atk:"orb-gripatk",team_atk:"orb-teamatk",hit_def:"orb-hitdef",grip_def:"orb-gripdef"};
+  const orbCell = key => isOrb && orbStat === key && orbVal
+    ? `<div class="${orbClasses[key] || ""}">${orbLabels[key] || key.toUpperCase()} +${orbVal}</div>` : "";
+  const orbAttack = isOrb ? ["hit_atk","grip_atk","team_atk"].map(orbCell).join("") : "";
+  const orbDefend = isOrb ? ["hit_def","grip_def"].map(orbCell).join("") : "";
   return `<tr data-i="${idx}">
     <td>${it.image_url?`<img src="${it.image_url}" alt="" loading="lazy">`:""}</td>
     <td class="nm">${it.name}</td>
     <td class="lv-${it.level}">${it.level}</td>
-    <td>${line("a","hit Atk",it.hit_atk)}${line("a","special Atk",it.special_atk)}${line("a","double Atk",it.double_atk)}${line("a","grip Atk",it.grip_atk)}</td>
-    <td>${line("d","hit Def",it.hit_def)}${line("d","special Def",it.special_def)}${line("d","double Def",it.double_def)}${line("d","grip Def",it.grip_def)}${line("d","team Def",it.team_def)}</td>
-    <td class="h">${n(it.hp)?"hp +"+it.hp:""}</td>
-    <td class="s">${n(it.sp)?"sp +"+it.sp:""}</td>
-    <td class="c">${n(it.cri)?it.cri:""}</td>
-    <td class="dc">${n(it.d_cri)?it.d_cri:""}</td></tr>`;
+    <td>${isOrb ? orbAttack : `${line("a","hit Atk",it.hit_atk)}${line("a","grip Atk",it.grip_atk)}${line("a","team Atk",it.team_atk)}${line("a","double Atk",it.double_atk)}${line("a","special Atk",it.special_atk)}`}</td>
+    <td>${isOrb ? orbDefend : `${line("d","hit Def",it.hit_def)}${line("d","grip Def",it.grip_def)}${line("d","team Def",it.team_def)}${line("d","double Def",it.double_def)}${line("d","special Def",it.special_def)}`}</td>
+    <td class="h">${isOrb ? orbCell("hp") : (n(it.hp)?"hp +"+it.hp:"")}</td>
+    <td class="s">${isOrb ? orbCell("sp") : (n(it.sp)?"sp +"+it.sp:"")}</td>
+    <td class="c">${isOrb ? orbCell("cri") : (n(it.cri)?it.cri:"")}</td>
+    <td class="dc">${isOrb ? orbCell("d_cri") : (n(it.d_cri)?it.d_cri:"")}</td>
+    <td>${!isOrb && n(it.a_atk)?"+"+it.a_atk:""}</td><td>${!isOrb && n(it.a_def)?"+"+it.a_def:""}</td></tr>`;
 }
 
 let list = [];
@@ -517,5 +557,73 @@ $("#file").onchange = async e => {
 render();
 renderCustomSets();
 </script>
+
+<!-- EasyDonate leaderboard widget -->
+<style>
+  #easyDonateLeaderboard {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    width: min(300px, calc(100vw - 24px));
+    height: min(400px, calc(100vh - 24px));
+    z-index: 100000;
+    border: 1px solid rgba(255, 190, 0, .65);
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(8, 8, 8, .96);
+    box-shadow: 0 10px 32px rgba(0,0,0,.55);
+  }
+  #easyDonateLeaderboard iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+  }
+  #easyDonateLeaderboardClose {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 8px;
+    color: #fff;
+    background: rgba(0,0,0,.72);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  #easyDonateLeaderboardClose:hover { background: #b88600; }
+  @media (max-width: 600px) {
+    #easyDonateLeaderboard {
+      top: 8px;
+      left: 8px;
+      width: min(260px, calc(100vw - 16px));
+      height: min(340px, calc(100vh - 16px));
+    }
+  }
+</style>
+<div id="easyDonateLeaderboard" aria-label="ตารางอันดับผู้สนับสนุน">
+  <button id="easyDonateLeaderboardClose" type="button" aria-label="ปิดตารางผู้สนับสนุน" title="ปิด">×</button>
+  <iframe
+    src="https://widgets.easydonate.app?w=leaderboard&amp;u=x2g4w0jwm8si5vwh4vjtits4&amp;t=955b14e1085d6afe07fa63212e28b92a&amp;ts=1797761855617"
+    title="EasyDonate Leaderboard"
+    loading="lazy"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowtransparency="true">
+  </iframe>
+</div>
+<script>
+  (function () {
+    const panel = document.getElementById('easyDonateLeaderboard');
+    const close = document.getElementById('easyDonateLeaderboardClose');
+    if (panel && close) close.addEventListener('click', function () {
+      panel.style.display = 'none';
+    });
+  })();
+</script>
+
 </body>
 </html>
