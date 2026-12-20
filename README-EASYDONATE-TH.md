@@ -36,3 +36,14 @@ Route นี้จะส่งคำขอจาก Server ไปยัง EasyD
 ## หมายเหตุ
 
 Leaderboard iframe เดิมยังคงอยู่ในหน้าเว็บและไม่ได้ถูกเปลี่ยนแปลง การแสดงข้อมูลจาก API โดยตรงจะต้องตรวจสอบโครงสร้าง JSON ที่บัญชี EasyDonate ส่งกลับมาก่อน เพื่อ map ชื่อผู้โดเนท ยอดรวม และช่วงเวลาจัดอันดับให้ถูกต้อง
+
+
+## Leaderboard ในหน้าเว็บไซต์
+
+หน้า `index.html` เรียก `/api/easydonate?page=N` ผ่าน same-origin Vercel Function
+แล้วรวมยอด `amount` ของรายการที่มี `status: SUCCESS` แยกตาม `donatorName`
+เรียงตามยอดรวมและแสดง 4 อันดับแรก อัปเดตทุก 60 วินาที
+
+หมายเหตุ: API response ที่ทดสอบได้มี `data.histories`, `totalPage`, `donatorName`,
+`amount` และ `status` จึงใช้ฟิลด์เหล่านี้ในการจัดอันดับ หาก EasyDonate เปลี่ยน schema
+หรือมีรายการมากกว่า 20 หน้า ต้องปรับ pagination เพิ่มเติม

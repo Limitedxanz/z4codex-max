@@ -840,5 +840,64 @@ renderCustomSets();
 })();
 </script>
 
+
+<!-- Floating EasyDonate support image (NPC + logo + QR in one asset) -->
+<style>
+  #z4DonateNpcWidget {
+    position: fixed;
+    right: clamp(12px, 1.4vw, 26px);
+    bottom: 10px;
+    z-index: 90000;
+    width: clamp(170px, 15vw, 255px);
+    pointer-events: none;
+    user-select: none;
+  }
+  #z4DonateNpcWidget .z4-npc-link {
+    display: block;
+    width: 100%;
+    line-height: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    border-radius: 14px;
+    transition: transform .18s ease, filter .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #z4DonateNpcWidget .z4-npc-link:hover {
+    transform: translateY(-4px) scale(1.02);
+    filter: drop-shadow(0 5px 12px rgba(255,145,0,.32));
+  }
+  #z4DonateNpcWidget .z4-npc-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(52vh, 560px);
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  /* Hide the complete image before it can overlap the main planner. */
+  @media (max-width: 1450px), (max-height: 760px) {
+    #z4DonateNpcWidget { display: none !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #z4DonateNpcWidget .z4-npc-link { transition: none; }
+  }
+</style>
+<aside id="z4DonateNpcWidget" aria-label="สนับสนุน Z4 Codex">
+  <a
+    class="z4-npc-link"
+    href="https://ezdn.app/z4codex"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="คลิกเพื่อสนับสนุน Z4 Codex ผ่าน EasyDonate (เปิดแท็บใหม่)"
+    title="คลิกเพื่อสนับสนุน Z4 Codex">
+    <img
+      class="z4-npc-image"
+      src="img/donate-widget/donate-complete.png"
+      alt="เลี้ยงข้าว Dev พร้อม QR Code สำหรับสนับสนุน Z4 Codex"
+      loading="lazy">
+  </a>
+</aside>
+
 </body>
 </html>
