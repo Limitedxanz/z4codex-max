@@ -213,6 +213,18 @@ body{
 .item-stat-row input::-webkit-outer-spin-button,.item-stat-row input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .item-stat-row input:invalid{border-color:#8f5c12}
 
+
+.submit-result-dialog{width:min(420px,calc(100vw - 30px));padding:0;border:1px solid rgba(245,160,0,.45);border-radius:16px;background:#171717;color:#eee;box-shadow:0 18px 60px rgba(0,0,0,.7)}
+.submit-result-dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(3px)}
+.submit-result-content{padding:27px 24px 23px;text-align:center}
+.submit-result-icon{width:52px;height:52px;display:grid;place-items:center;margin:0 auto 13px;border-radius:50%;background:rgba(46,204,113,.15);color:#45d483;font-size:28px;font-weight:700}
+.submit-result-dialog.is-error .submit-result-icon{background:rgba(239,68,68,.14);color:#ff6565}
+.submit-result-content h2{margin:0 0 9px;color:#fcc200;font-size:19px}
+.submit-result-dialog.is-error .submit-result-content h2{color:#ff7777}
+.submit-result-content p{margin:0 0 16px;color:#ddd;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+#submitResultDetail{max-height:150px;overflow:auto;margin:0 0 16px;padding:10px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #383838;border-radius:8px;background:#0b0b0b;color:#ffb4b4;font:11px/1.6 monospace}
+.submit-result-content .feedback-submit{min-width:110px}
+
 </style>
 </head>
 <body>
@@ -296,8 +308,8 @@ body{
             <div class="item-stat-row"><label for="statHp">HP</label><input id="statHp" name="hp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="12" value="0" required></div>
             <div class="item-stat-row"><label for="statSp">SP</label><input id="statSp" name="sp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="12" value="0" required></div>
             <h3 class="item-stat-subtitle">OTHER</h3>
-            <div class="item-stat-row"><label for="statCri">Cri</label><input id="statCri" name="cri" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="12" value="0" required></div>
-            <div class="item-stat-row"><label for="statCriDmg">Cri Dmg</label><input id="statCriDmg" name="cri_dmg" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="12" value="0" required></div>
+            <div class="item-stat-row"><label for="statCri">Cri</label><input id="statCri" name="cri" type="text" inputmode="decimal" pattern="[0-9]*([.][0-9]+)?" maxlength="16" value="0" required></div>
+            <div class="item-stat-row"><label for="statCriDmg">Cri Dmg</label><input id="statCriDmg" name="cri_dmg" type="text" inputmode="decimal" pattern="[0-9]*([.][0-9]+)?" maxlength="16" value="0" required></div>
           </section>
         </div>
         <p class="item-stat-hint">กรอกค่าสเตตัสแยกตามช่องได้โดยตรง หากไม่มีค่าให้คงไว้ที่ 0 ข้อมูลจะถูกบันทึกเป็นคอลัมน์แยกในฐานข้อมูล</p>
@@ -325,6 +337,17 @@ body{
     </form>
   </section>
 </main>
+
+
+<dialog id="submitResultDialog" class="submit-result-dialog" aria-labelledby="submitResultTitle">
+  <div class="submit-result-content">
+    <div class="submit-result-icon" id="submitResultIcon">✓</div>
+    <h2 id="submitResultTitle">ส่งข้อมูลเรียบร้อยแล้ว</h2>
+    <p id="submitResultMessage">ส่งข้อมูลเรียบร้อยแล้ว</p>
+    <pre id="submitResultDetail" hidden></pre>
+    <button type="button" id="submitResultClose" class="feedback-submit">ตกลง</button>
+  </div>
+</dialog>
 
 <!-- Supabase JavaScript client -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -362,14 +385,49 @@ const submitNote = document.getElementById("submitNote");
 const statusBox = document.getElementById("feedbackStatus");
 const imagePreview = document.getElementById("imagePreview");
 
-// Ability inputs accept digits only. Empty values are normalized to 0 on blur/submit.
+const resultDialog = document.getElementById("submitResultDialog");
+const resultTitle = document.getElementById("submitResultTitle");
+const resultMessage = document.getElementById("submitResultMessage");
+const resultDetail = document.getElementById("submitResultDetail");
+const resultIcon = document.getElementById("submitResultIcon");
+function showSubmitResult(success, detail = "") {
+  resultDialog.classList.toggle("is-error", !success);
+  resultIcon.textContent = success ? "✓" : "!";
+  resultTitle.textContent = success ? "ส่งข้อมูลเรียบร้อยแล้ว" : "ส่งข้อมูลล้มเหลว!";
+  resultMessage.textContent = success ? "ส่งข้อมูลเรียบร้อยแล้ว" : "ส่งข้อมูลล้มเหลว!";
+  resultDetail.textContent = detail;
+  resultDetail.hidden = !detail;
+  if (resultDialog.showModal) {
+    if (!resultDialog.open) resultDialog.showModal();
+  } else {
+    window.alert(resultTitle.textContent + (detail ? "\\n" + detail : ""));
+  }
+}
+document.getElementById("submitResultClose").addEventListener("click",()=>resultDialog.close());
+resultDialog.addEventListener("click",event=>{if(event.target===resultDialog)resultDialog.close();});
+
+
+// Ability fields accept integers, except Cri and Cri Dmg which accept decimals.
 const abilityInputs = Array.from(document.querySelectorAll("#itemStatsField input"));
+const decimalAbilityIds = new Set(["statCri", "statCriDmg"]);
 abilityInputs.forEach(input => {
   input.addEventListener("input", () => {
-    input.value = input.value.replace(/[^0-9]/g, "");
+    if (decimalAbilityIds.has(input.id)) {
+      let value = input.value.replace(/[^0-9.]/g, "");
+      const dotIndex = value.indexOf(".");
+      if (dotIndex !== -1) {
+        value = value.slice(0, dotIndex + 1) + value.slice(dotIndex + 1).replace(/\./g, "");
+      }
+      input.value = value;
+    } else {
+      input.value = input.value.replace(/[^0-9]/g, "");
+    }
   });
   input.addEventListener("blur", () => {
-    if (input.value.trim() === "") input.value = "0";
+    if (input.value.trim() === "" || input.value === ".") input.value = "0";
+    if (decimalAbilityIds.has(input.id) && input.value.endsWith(".")) {
+      input.value = input.value.slice(0, -1) || "0";
+    }
   });
 });
 
@@ -473,7 +531,9 @@ form.addEventListener("submit", async (event) => {
   statusBox.textContent = "";
 
   if (!supabaseClient) {
-    statusBox.textContent = "ยังไม่ได้เชื่อมต่อ Supabase: กรุณากำหนด SUPABASE_URL และ SUPABASE_ANON_KEY ในไฟล์ก่อน";
+    const detail = "ยังไม่ได้เชื่อมต่อ Supabase: กรุณาตรวจสอบ Project URL และ Publishable Key";
+    statusBox.textContent = detail;
+    showSubmitResult(false, detail);
     return;
   }
 
@@ -481,12 +541,25 @@ form.addEventListener("submit", async (event) => {
   const files = Array.from(imageInput.files || []);
   if (addItem) {
     abilityInputs.forEach(input => {
-      input.value = input.value.trim() === "" ? "0" : input.value.replace(/[^0-9]/g, "");
+      if (input.value.trim() === "" || input.value === ".") {
+        input.value = "0";
+      } else if (decimalAbilityIds.has(input.id)) {
+        const value = input.value.replace(/[^0-9.]/g, "");
+        const firstDot = value.indexOf(".");
+        input.value = firstDot === -1
+          ? value
+          : value.slice(0, firstDot + 1) + value.slice(firstDot + 1).replace(/\./g, "");
+        if (input.value.endsWith(".")) input.value = input.value.slice(0, -1) || "0";
+      } else {
+        input.value = input.value.replace(/[^0-9]/g, "") || "0";
+      }
     });
   }
 
   if (addItem && files.length === 0) {
-    statusBox.textContent = "กรุณาแนบรูปภาพไอเทมอย่างน้อย 1 รูป";
+    const detail = "กรุณาแนบรูปภาพไอเทมอย่างน้อย 1 รูป";
+    statusBox.textContent = detail;
+    showSubmitResult(false, detail);
     return;
   }
 
@@ -524,18 +597,19 @@ form.addEventListener("submit", async (event) => {
     const { error } = await supabaseClient.from(SUPABASE_TABLE).insert(payload);
     if (error) throw error;
 
-    statusBox.textContent = addItem
-      ? "ส่งข้อมูลไอเทมและอัปโหลดรูปภาพเรียบร้อยแล้ว ขอบคุณสำหรับการเสนอข้อมูล!"
-      : "ส่งความคิดเห็นเรียบร้อยแล้ว ขอบคุณที่ช่วยพัฒนา Z4 CODEX!";
     form.reset();
     abilityInputs.forEach(input => { input.value = "0"; });
     imagePreview.innerHTML = "";
     modeFeedback.checked = false;
     modeAddItem.checked = true;
+    statusBox.textContent = "";
     updateMode();
+    showSubmitResult(true);
   } catch (error) {
     console.error("Supabase submission error:", error);
-    statusBox.textContent = "ไม่สามารถส่งข้อมูลได้: " + (error.message || "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง");
+    const detail = error && error.message ? error.message : String(error || "ไม่ทราบสาเหตุ");
+    statusBox.textContent = "ส่งข้อมูลล้มเหลว! " + detail;
+    showSubmitResult(false, detail);
   } finally {
     submitButton.disabled = false;
     updateMode();
@@ -543,6 +617,250 @@ form.addEventListener("submit", async (event) => {
 });
 
 updateMode();
+</script>
+
+
+<!-- EasyDonate leaderboard: same API-powered widget as Z4 CODEX index.html -->
+<style>
+  #easyDonateLeaderboard {
+    position: fixed !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    top: 12px;
+    left: 12px;
+    width: min(300px, calc(100vw - 24px));
+    max-height: min(400px, calc(100vh - 24px));
+    z-index: 100000 !important;
+    border: 1px solid rgba(255,190,0,.72);
+    border-radius: 14px;
+    overflow: hidden;
+    color: #292929;
+    background: #f8f8fb;
+    box-shadow: 0 10px 32px rgba(0,0,0,.55);
+    font-family: Arial, "Noto Sans Thai", sans-serif;
+  }
+  #easyDonateLeaderboard .ed-head {
+    position: relative;
+    padding: 12px 42px 9px 12px;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(115deg,#142b55,#073a3b);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  #easyDonateLeaderboardClose {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    z-index: 3;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 8px;
+    color: #fff;
+    background: rgba(0,0,0,.72);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  #easyDonateLeaderboard .ed-list {
+    display: grid;
+    gap: 7px;
+    padding: 8px;
+    max-height: min(340px,calc(100vh - 76px));
+    overflow-y: auto;
+  }
+  #easyDonateLeaderboard .ed-card {
+    padding: 8px 9px 7px;
+    border: 1px solid var(--ed-border,#d5d9e3);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(0,0,0,.08);
+  }
+  #easyDonateLeaderboard .ed-card.ed-rank-1 {--ed-accent:#f5b400;--ed-border:#f5b400}
+  #easyDonateLeaderboard .ed-card.ed-rank-2 {--ed-accent:#aab5c9;--ed-border:#aab5c9}
+  #easyDonateLeaderboard .ed-card.ed-rank-3 {--ed-accent:#ce8047;--ed-border:#ce8047}
+  #easyDonateLeaderboard .ed-card.ed-rank-4 {--ed-accent:#ffad00;--ed-border:#e7eaf0}
+  #easyDonateLeaderboard .ed-topline {display:flex;align-items:center;gap:7px;min-width:0}
+  #easyDonateLeaderboard .ed-rank {
+    display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;
+    border-radius:50%;color:#222;background:var(--ed-accent,#f5b400);
+    font-size:13px;font-weight:800
+  }
+  #easyDonateLeaderboard .ed-name {
+    flex:1;min-width:0;overflow:hidden;color:#303030;font-size:15px;
+    font-weight:800;text-overflow:ellipsis;white-space:nowrap
+  }
+  #easyDonateLeaderboard .ed-amount {flex:0 0 auto;color:#f39800;font-size:17px;font-weight:800;white-space:nowrap}
+  #easyDonateLeaderboard .ed-track {height:6px;margin:7px 0 6px;overflow:hidden;border-radius:99px;background:#e7e8ee}
+  #easyDonateLeaderboard .ed-bar {height:100%;width:0;border-radius:inherit;background:var(--ed-accent,#f5b400)}
+  #easyDonateLeaderboard .ed-note {color:#777987;font-size:11px;font-weight:600}
+  #easyDonateLeaderboard .ed-state {padding:18px 12px;color:#555;text-align:center;font-size:12px;line-height:1.5}
+  #easyDonateLeaderboard .ed-foot {padding:0 10px 8px;color:#888;text-align:right;font-size:9px}
+  @media(max-width:600px) {
+    #easyDonateLeaderboard {top:8px;left:8px;width:min(260px,calc(100vw - 16px));max-height:min(300px,calc(100vh - 16px))}
+    #easyDonateLeaderboard .ed-list {max-height:min(245px,calc(100vh - 68px))}
+    #easyDonateLeaderboard .ed-name {font-size:13px}
+    #easyDonateLeaderboard .ed-amount {font-size:15px}
+  }
+
+  /* Floating donation image: keep visible on ordinary desktop and mobile screens. */
+  #z4DonateNpcWidget {
+    position: fixed !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    right: clamp(10px,1.4vw,26px);
+    bottom: 10px;
+    z-index: 90001 !important;
+    width: clamp(145px,15vw,235px);
+    pointer-events: none;
+    user-select: none;
+  }
+  #z4DonateNpcWidget .z4-npc-link {
+    display:block;width:100%;line-height:0;pointer-events:auto;cursor:pointer;
+    border-radius:14px;transition:transform .18s ease,filter .18s ease;
+    -webkit-tap-highlight-color:transparent
+  }
+  #z4DonateNpcWidget .z4-npc-link:hover {
+    transform:translateY(-4px) scale(1.02);
+    filter:drop-shadow(0 5px 12px rgba(255,145,0,.32))
+  }
+  #z4DonateNpcWidget .z4-npc-image {
+    display:block;width:100%;height:auto;max-height:min(48vh,500px);
+    object-fit:contain;object-position:center bottom
+  }
+  @media(max-width:700px) {
+    #z4DonateNpcWidget {width:clamp(88px,24vw,125px);right:7px;bottom:7px}
+    #z4DonateNpcWidget .z4-npc-image {max-height:28vh}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #z4DonateNpcWidget .z4-npc-link {transition:none}
+  }
+</style>
+
+<section id="easyDonateLeaderboard" aria-label="ตารางอันดับผู้สนับสนุน">
+  <div class="ed-head">ผู้สนับสนุนใจดี</div>
+  <button id="easyDonateLeaderboardClose" type="button" aria-label="ปิดตารางผู้สนับสนุน" title="ปิด">×</button>
+  <div id="easyDonateLeaderboardList" class="ed-list" aria-live="polite">
+    <div class="ed-state">กำลังโหลดอันดับผู้สนับสนุน...</div>
+  </div>
+  <div class="ed-foot" id="easyDonateLeaderboardUpdated"></div>
+</section>
+
+<aside id="z4DonateNpcWidget" aria-label="สนับสนุน Z4 Codex">
+  <a class="z4-npc-link"
+     href="https://ezdn.app/z4codex"
+     target="_blank" rel="noopener noreferrer"
+     aria-label="คลิกเพื่อสนับสนุน Z4 CODEX ผ่าน EasyDonate"
+     title="คลิกเพื่อสนับสนุน Z4 CODEX">
+    <img class="z4-npc-image"
+         src="./img/donate-widget/donate-complete.png"
+         alt="เลี้ยงข้าว Dev พร้อม QR Code สำหรับสนับสนุน Z4 CODEX">
+  </a>
+</aside>
+
+<script>
+(function () {
+  const panel = document.getElementById('easyDonateLeaderboard');
+  const close = document.getElementById('easyDonateLeaderboardClose');
+  const list = document.getElementById('easyDonateLeaderboardList');
+  const updated = document.getElementById('easyDonateLeaderboardUpdated');
+  if (!panel || !list) return;
+
+  if (close) close.addEventListener('click', function () {
+    panel.style.display = 'none';
+  });
+
+  const money = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 });
+
+  function extractPayload(json) {
+    if (json && json.data && Array.isArray(json.data.histories)) return json.data;
+    if (json && Array.isArray(json.histories)) return json;
+    return null;
+  }
+
+  async function fetchPage(page) {
+    const response = await fetch('/api/easydonate?page=' + page, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    const json = await response.json().catch(function () { return {}; });
+    if (!response.ok) {
+      throw new Error((json && json.error) || ('โหลดข้อมูลไม่สำเร็จ (' + response.status + ')'));
+    }
+    const payload = extractPayload(json);
+    if (!payload) throw new Error('รูปแบบข้อมูลจาก EasyDonate ไม่ตรงตามที่คาดไว้');
+    return payload;
+  }
+
+  async function loadLeaderboard() {
+    list.innerHTML = '<div class="ed-state">กำลังโหลดอันดับผู้สนับสนุน...</div>';
+    try {
+      const first = await fetchPage(1);
+      const totalPages = Math.max(1, Math.min(20, Number(first.totalPage) || 1));
+      let histories = Array.isArray(first.histories) ? first.histories.slice() : [];
+      for (let page = 2; page <= totalPages; page++) {
+        const next = await fetchPage(page);
+        if (Array.isArray(next.histories)) histories = histories.concat(next.histories);
+      }
+
+      const donors = new Map();
+      histories.forEach(function (item) {
+        if (!item || String(item.status || '').toUpperCase() !== 'SUCCESS') return;
+        const name = String(item.donatorName || '').trim();
+        const amount = Number(item.amount);
+        if (!name || !Number.isFinite(amount) || amount <= 0) return;
+        const key = name.toLocaleLowerCase();
+        const donor = donors.get(key) || {name:name, amount:0};
+        donor.amount += amount;
+        donors.set(key, donor);
+      });
+
+      const ranked = Array.from(donors.values())
+        .sort(function(a,b){return b.amount-a.amount || a.name.localeCompare(b.name);})
+        .slice(0,4);
+
+      if (!ranked.length) {
+        list.innerHTML = '<div class="ed-state">ยังไม่มีรายการบริจาคที่สำเร็จ</div>';
+        updated.textContent = 'อัปเดตล่าสุด: ' + new Date().toLocaleTimeString('th-TH');
+        return;
+      }
+
+      const leaderAmount = ranked[0].amount;
+      list.replaceChildren();
+      ranked.forEach(function(donor,index) {
+        const rank=index+1;
+        const card=document.createElement('article');
+        card.className='ed-card ed-rank-'+rank;
+        const top=document.createElement('div');top.className='ed-topline';
+        const badge=document.createElement('span');badge.className='ed-rank';badge.textContent=String(rank);
+        const name=document.createElement('span');name.className='ed-name';name.textContent=donor.name;name.title=donor.name;
+        const amount=document.createElement('span');amount.className='ed-amount';amount.textContent='฿'+money.format(donor.amount);
+        top.append(badge,name,amount);
+        const track=document.createElement('div');track.className='ed-track';
+        const bar=document.createElement('div');bar.className='ed-bar';
+        bar.style.width=Math.max(0,Math.min(100,donor.amount/leaderAmount*100))+'%';
+        track.appendChild(bar);
+        const note=document.createElement('div');note.className='ed-note';
+        note.textContent=rank===1?'ผู้สนับสนุนอันดับ 1':'ห่างกับอันดับ 1 อยู่ ฿'+money.format(Math.max(0,leaderAmount-donor.amount));
+        card.append(top,track,note);list.appendChild(card);
+      });
+      updated.textContent='อัปเดตล่าสุด: '+new Date().toLocaleTimeString('th-TH');
+    } catch(error) {
+      list.innerHTML='';
+      const state=document.createElement('div');state.className='ed-state';
+      state.textContent=error && error.message ? error.message : 'ไม่สามารถโหลดอันดับผู้สนับสนุนได้';
+      list.appendChild(state);
+      updated.textContent='จะลองใหม่อัตโนมัติ';
+    }
+  }
+
+  loadLeaderboard();
+  window.setInterval(loadLeaderboard,60000);
+})();
 </script>
 
 </body>
