@@ -240,7 +240,7 @@ body{
     <button class="btn ghost" id="close">ปิด</button>
   </div>
   <div class="tw"><table><thead><tr>
-    <th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>ABILITY</th><th>ATTACK</th><th>DEFEND</th><th>HP</th><th>SP</th><th>CRI</th><th>D.CRI</th><th>A.ATK</th><th>A.DEF</th>
+    <th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>ABILITY</th><th>ATTACK</th><th>DEFEND</th><th>HP</th><th>SP</th><th>CRI</th><th>Cri Dmg</th><th>A.Atk</th><th>A.Def</th>
   </tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
 </dialog>
 
@@ -252,8 +252,8 @@ const NORMAL_SHEET_ID = "1wgO60SDvzLUrDuEpCw9ee4WT2JRWcJ-WlHzJPMmcTrc";
 const SHEET_ID = DE_SHEET_ID;
 const STORE_KEY = "equipment-planner-v1";
 const CUSTOM_FIELDS = [
-  ["HitAtk","hit_atk"],["GripAtk","grip_atk"],["TeamAtk","team_atk"],["DoubleAtk","double_atk"],["SpecialAtk","special_atk"],
-  ["HitDef","hit_def"],["GripDef","grip_def"],["TeamDef","team_def"],["DoubleDef","double_def"],["SpecialDef","special_def"],
+  ["Hit Atk","hit_atk"],["Grip Atk","grip_atk"],["Team Atk","team_atk"],["Double Atk","double_atk"],["Special Atk","special_atk"],
+  ["Hit Def","hit_def"],["Grip Def","grip_def"],["Team Def","team_def"],["Double Def","double_def"],["Special Def","special_def"],
   ["HP","hp"],["SP","sp"],["Cri","cri"],["Cri Dmg","d_cri"]
 ];
 const emptyCustomStats = () => Object.fromEntries(CUSTOM_FIELDS.map(([,key])=>[key,0]));
@@ -507,10 +507,10 @@ function bonus(){
 }
 
 const GROUPS = [
-  ["ATTACK", [["HitAtk","hit_atk"],["GripAtk","grip_atk"],["TeamAtk","team_atk"],["DoubleAtk","double_atk"],["SpecialAtk","special_atk"]]],
-  ["DEFEND", [["HitDef","hit_def"],["GripDef","grip_def"],["TeamDef","team_def"],["DoubleDef","double_def"],["SpecialDef","special_def"]]],
+  ["ATTACK", [["Hit Atk","hit_atk"],["Grip Atk","grip_atk"],["Team Atk","team_atk"],["Double Atk","double_atk"],["Special Atk","special_atk"]]],
+  ["DEFEND", [["Hit Def","hit_def"],["Grip Def","grip_def"],["Team Def","team_def"],["Double Def","double_def"],["Special Def","special_def"]]],
   ["HP & SP", [["HP","hp"],["SP","sp"]]],
-  ["OTHER", [["Critical","cri","%"],["Critical Dmg","d_cri","%"]]]
+  ["OTHER", [["Cri","cri","%"],["Cri Dmg","d_cri","%"]]]
 ];
 const fmt = (v,u) => u ? (Math.round(v*10)/10).toFixed(1) + u : String(Math.round(v));
 
@@ -590,8 +590,8 @@ function renderSlots(rootId, rows, selection, additions, groupName){
         const st = document.createElement("div"); st.className = "stats";
         if(slot.off) st.innerHTML = `<span>-</span><span>-</span>`;
         else {
-          st.innerHTML = `<input type="number" data-group="${groupName}" data-k="${slot.k}" data-f="a" placeholder="A.ATK" aria-label="A.ATK ${slot.l}" value="${ex.a ?? ""}">` +
-                         `<input type="number" data-group="${groupName}" data-k="${slot.k}" data-f="d" placeholder="A.DEF" aria-label="A.DEF ${slot.l}" value="${ex.d ?? ""}">`;
+          st.innerHTML = `<input type="number" data-group="${groupName}" data-k="${slot.k}" data-f="a" placeholder="A.Atk" aria-label="A.ATK ${slot.l}" value="${ex.a ?? ""}">` +
+                         `<input type="number" data-group="${groupName}" data-k="${slot.k}" data-f="d" placeholder="A.Def" aria-label="A.DEF ${slot.l}" value="${ex.d ?? ""}">`;
         }
         w.appendChild(st);
       }
@@ -676,7 +676,7 @@ function rowHTML(it,idx){
   const isOrb = cur && cur.tab === "orb";
   const orbStat = isOrb ? orbKind(it.name) : "";
   const orbVal = isOrb ? orbValue(it, orbStat) : 0;
-  const orbLabels = {hit_atk:"HitATK",grip_atk:"GripATK",team_atk:"TeamATK",hit_def:"HitDef",grip_def:"GripDef",hp:"HP",sp:"SP",cri:"CRI",d_cri:"D.CRI"};
+  const orbLabels = {hit_atk:"HitATK",grip_atk:"GripATK",team_atk:"TeamATK",hit_def:"Hit Def",grip_def:"Grip Def",hp:"HP",sp:"SP",cri:"CRI",d_cri:"Cri Dmg"};
   const orbClasses = {hit_atk:"orb-hitatk",grip_atk:"orb-gripatk",team_atk:"orb-teamatk",hit_def:"orb-hitdef",grip_def:"orb-gripdef"};
   const orbCell = key => isOrb && orbStat === key && orbVal
     ? `<div class="${orbClasses[key] || ""}">${orbLabels[key] || key.toUpperCase()} +${orbVal}</div>` : "";

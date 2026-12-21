@@ -64,13 +64,13 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (s) => document.querySelector(s);
 const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statColumns = [
-  ["HitAtk","hit_atk"],["GripAtk","grip_atk"],["TeamAtk","team_atk"],["DoubleAtk","double_atk"],["SpecialAtk","special_atk"],["A.ATK","a_atk"],
-  ["HitDef","hit_def"],["GripDef","grip_def"],["TeamDef","team_def"],["DoubleDef","double_def"],["SpecialDef","special_def"],["A.Def","a_def"],
-  ["HP","hp"],["SP","sp"],["Cri","cri"],["D.Cri","d_cri"]
+  ["Hit Atk","hit_atk"],["Grip Atk","grip_atk"],["Team Atk","team_atk"],["Double Atk","double_atk"],["Special Atk","special_atk"],["A.Atk","a_atk"],
+  ["Hit Def","hit_def"],["Grip Def","grip_def"],["Team Def","team_def"],["Double Def","double_def"],["Special Def","special_def"],["A.Def","a_def"],
+  ["HP","hp"],["SP","sp"],["Cri","cri"],["Cri Dmg","d_cri"]
 ];
 let submissions = [], activeFilter = "pending", currentUser = null;
 const EDIT_STATS = ["hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","cri_dmg","d_cri","a_atk","a_def"];
-const STAT_LABELS = {hit_atk:"HitAtk",grip_atk:"GripAtk",team_atk:"TeamAtk",double_atk:"DoubleAtk",special_atk:"SpecialAtk",hit_def:"HitDef",grip_def:"GripDef",team_def:"TeamDef",double_def:"DoubleDef",special_def:"SpecialDef",hp:"HP",sp:"SP",cri:"Cri",cri_dmg:"Cri Damage",d_cri:"D.Cri",a_atk:"A.ATK",a_def:"A.DEF"};
+const STAT_LABELS = {hit_atk:"Hit Atk",grip_atk:"Grip Atk",team_atk:"Team Atk",double_atk:"Double Atk",special_atk:"Special Atk",hit_def:"Hit Def",grip_def:"Grip Def",team_def:"Team Def",double_def:"Double Def",special_def:"Special Def",hp:"HP",sp:"SP",cri:"Cri",cri_dmg:"Cri Dmg",d_cri:"Cri Dmg",a_atk:"A.Atk",a_def:"A.Def"};
 const statusNames = {pending:"รอตรวจสอบ",in_review:"กำลังตรวจสอบ",revision:"รอแก้ไข",approved:"อนุมัติแล้ว",rejected:"ไม่อนุมัติ",reviewed:"อ่านแล้ว"};
 function show(view){["loginView","deniedView","dashboardView"].forEach(id=>$("#"+id).classList.toggle("hidden",id!==view));}
 function setLoginMessage(message,isError=false){const el=$("#loginMessage");el.textContent=message;el.classList.toggle("error",isError);}
