@@ -29,6 +29,28 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
     <div class="stats"><div class="stat"><div class="num" id="countPending">0</div><div class="lbl">รอตรวจสอบทั้งหมด</div></div><div class="stat"><div class="num" id="countItems">0</div><div class="lbl">ข้อเสนอไอเทม</div></div><div class="stat"><div class="num" id="countFeedback">0</div><div class="lbl">Feedback</div></div><div class="stat"><div class="num" id="countApproved">0</div><div class="lbl">อนุมัติแล้ว</div></div></div>
     <div class="filters" id="filters"><button class="filter active" data-filter="pending">รอตรวจสอบ</button><button class="filter" data-filter="all">ทั้งหมด</button><button class="filter" data-filter="in_review">กำลังตรวจสอบ</button><button class="filter" data-filter="revision">รอแก้ไข</button><button class="filter" data-filter="approved">อนุมัติแล้ว</button><button class="filter" data-filter="rejected">ไม่อนุมัติ</button><button class="filter" data-filter="reviewed">Feedback ที่อ่านแล้ว</button></div>
     <div class="toolbar"><input id="searchInput" type="search" placeholder="ค้นหาชื่อไอเทม ชื่อผู้ส่ง หรือรายละเอียด..."><select id="typeFilter"><option value="all">ทุกประเภทข้อมูล</option><option value="add_item">Add New Item</option><option value="feedback">Feedback</option></select></div>
+    <div class="filters"><button class="filter" id="openModeration">ตั้งค่า Content Moderation</button></div>
+    <section id="moderationPanel" class="panel hidden" style="margin:16px 0">
+      <div class="topbar"><div><h2 style="margin:0;color:var(--yellow)">Content Moderation</h2><p class="sub">จัดการคำต้องห้ามและการตรวจสอบเนื้อหา</p></div><button class="btn secondary small" id="closeModeration">ปิด</button></div>
+      <div class="classification-editor" style="margin-top:16px">
+        <label>ตรวจสอบข้อความ<select id="modTextEnabled"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
+        <label>ตรวจสอบรูปภาพด้วย AI<select id="modImageEnabled"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
+        <label>ระดับความเข้มงวด<select id="modStrictness"><option value="low">ต่ำ</option><option value="medium">ปานกลาง</option><option value="high">สูง</option></select></label>
+        <label>ภาพที่ไม่แน่ใจ<select id="modManualReview"><option value="true">ส่งตรวจโดย Admin</option><option value="false">ปฏิเสธ</option></select></label>
+      </div>
+      <div class="btn-row"><button class="btn small" id="saveModSettings">บันทึกการตั้งค่า</button></div>
+      <hr style="border-color:#333;margin:20px 0">
+      <h3 style="margin:0 0 8px">รายการคำหยาบ / คำต้องห้าม</h3>
+      <p class="sub">เพิ่ม แก้ไข ลบ หรือปิดใช้งานคำได้ทันที ไม่ต้องแก้โค้ดเว็บไซต์</p>
+      <div class="classification-editor">
+        <label>คำหรือวลี<input id="modWordTerm" maxlength="100" placeholder="พิมพ์คำที่ต้องการคัดกรอง"></label>
+        <label>การจัดการ<select id="modWordSeverity"><option value="block">ปฏิเสธการส่ง</option><option value="review">ส่งให้ Admin ตรวจสอบ</option></select></label>
+        <label>ภาษา<input id="modWordLanguage" value="th" maxlength="8"></label>
+      </div>
+      <div class="btn-row"><button class="btn small" id="addModWord">เพิ่มคำ</button><button class="btn secondary small" id="refreshModWords">รีเฟรชรายการ</button></div>
+      <div id="modWordList" class="queue" style="margin-top:12px"><div class="loading">กำลังโหลดรายการคำ...</div></div>
+      <div id="modMessage" class="notice" hidden></div>
+    </section>
     <div id="queue" class="queue"><div class="loading">กำลังโหลดข้อมูล...</div></div>
     <p class="footnote">การอนุมัติจะสร้างรายการลงในตาราง items, item_stats และ item_images ภายในธุรกรรมเดียวกัน ข้อมูล Google Sheets เดิมยังไม่ถูกแก้ไขในขั้นตอนนี้</p>
   </section>
@@ -140,7 +162,7 @@ function cardHtml(x){
   if(isItem){
     if(!["approved","rejected"].includes(x.status))actions=`<button class="btn good small" data-action="approved" data-id="${x.id}">อนุมัติและเผยแพร่</button><button class="btn secondary small" data-action="in_review" data-id="${x.id}">กำลังตรวจสอบ</button><button class="btn secondary small" data-action="revision" data-id="${x.id}">ขอให้แก้ไข</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ไม่อนุมัติ</button>`;
   }else if(x.status!=="reviewed"&&x.status!=="rejected")actions=`<button class="btn good small" data-action="reviewed" data-id="${x.id}">ทำเครื่องหมายว่าอ่านแล้ว</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ปิด / ไม่ดำเนินการ</button>`;
-  return `<article class="submission"><div class="submission-head"><div class="submission-hero">${editable&&imgs?`<div class="hero-images">${imgs}</div>`:""}<div><h3>${escapeHtml(isItem?(x.item_name||"ไม่ระบุชื่อไอเทม"):(x.feedback_type||"Feedback"))}</h3><div class="meta">${isItem?"Add New Item":"Feedback"} · ${escapeHtml(x.name||"ไม่ระบุชื่อ")} · ${escapeHtml(x.email||"ไม่มีอีเมล")}<br>${escapeHtml(date)} · ID: ${escapeHtml(x.id)}</div></div></div><span class="badge ${escapeHtml(x.status||"pending")}">${escapeHtml(statusNames[x.status]||"รอตรวจสอบ")}</span></div><div class="details"><div><div class="message">${escapeHtml(x.message||"ไม่มีรายละเอียด")}</div>${editable?editor:""}${classification}${stats}${x.admin_note?`<div class="admin-note">หมายเหตุ Admin: ${escapeHtml(x.admin_note)}</div>`:""}</div></div>${actions?`<div class="btn-row">${actions}</div>`:""}</article>`;
+  return `<article class="submission"><div class="submission-head"><div class="submission-hero">${editable&&imgs?`<div class="hero-images">${imgs}</div>`:""}<div><h3>${escapeHtml(isItem?(x.item_name||"ไม่ระบุชื่อไอเทม"):(x.feedback_type||"Feedback"))}</h3><div class="meta">${isItem?"Add New Item":"Feedback"} · ${escapeHtml(x.name||"ไม่ระบุชื่อ")} · ${escapeHtml(x.email||"ไม่มีอีเมล")}<br>${escapeHtml(date)} · ID: ${escapeHtml(x.id)}</div></div></div><span class="badge ${escapeHtml(x.status||"pending")}">${escapeHtml(statusNames[x.status]||"รอตรวจสอบ")}</span></div><div class="details"><div><div class="message">${escapeHtml(x.message||"ไม่มีรายละเอียด")}</div>${x.moderation_status&&x.moderation_status!=="not_checked"?`<div class="notice">ผลตรวจเนื้อหา: ${escapeHtml(x.moderation_status)}${x.moderation_reason?" · "+escapeHtml(x.moderation_reason):""}</div>`:""}${editable?editor:""}${classification}${stats}${x.admin_note?`<div class="admin-note">หมายเหตุ Admin: ${escapeHtml(x.admin_note)}</div>`:""}</div></div>${actions?`<div class="btn-row">${actions}</div>`:""}</article>`;
 }
 $("#queue").addEventListener("change",e=>{
   const categorySelect=e.target.closest('[data-classification="category"]');
@@ -226,6 +248,51 @@ $("#queue").addEventListener("click",async e=>{
 });
 (async()=>{const {data,error}=await db.auth.getSession();if(error){setLoginMessage(error.message,true);return;}await checkAdmin(data.session);})();
 db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;show("loginView");}});
+
+// Content Moderation settings and editable prohibited-word dictionary.
+const modPanel = $("#moderationPanel");
+function modMessage(message, isError=false){const el=$("#modMessage");el.hidden=false;el.textContent=message;el.classList.toggle("error",isError);}
+$("#openModeration").addEventListener("click",async()=>{modPanel.classList.remove("hidden");await loadModerationSettings();await loadModerationWords();});
+$("#closeModeration").addEventListener("click",()=>modPanel.classList.add("hidden"));
+async function loadModerationSettings(){
+  const {data,error}=await db.from("moderation_settings").select("*").eq("id",true).maybeSingle();
+  if(error){modMessage("โหลดการตั้งค่าไม่สำเร็จ: "+error.message,true);return;}
+  if(!data)return;
+  $("#modTextEnabled").value=String(data.text_filter_enabled);$("#modImageEnabled").value=String(data.image_filter_enabled);
+  $("#modStrictness").value=data.strictness;$("#modManualReview").value=String(data.manual_review_enabled);
+}
+$("#saveModSettings").addEventListener("click",async()=>{
+  const payload={id:true,text_filter_enabled:$("#modTextEnabled").value==="true",image_filter_enabled:$("#modImageEnabled").value==="true",strictness:$("#modStrictness").value,manual_review_enabled:$("#modManualReview").value==="true",updated_at:new Date().toISOString()};
+  const {error}=await db.from("moderation_settings").upsert(payload,{onConflict:"id"});
+  modMessage(error?"บันทึกไม่สำเร็จ: "+error.message:"บันทึกการตั้งค่าเรียบร้อยแล้ว",!!error);
+});
+async function loadModerationWords(){
+  const box=$("#modWordList");box.innerHTML='<div class="loading">กำลังโหลดรายการคำ...</div>';
+  const {data,error}=await db.from("moderation_words").select("*").order("created_at",{ascending:false});
+  if(error){box.textContent="โหลดรายการคำไม่สำเร็จ: "+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="empty">ยังไม่มีคำในรายการ สามารถเพิ่มคำแรกได้ด้านบน</div>';return;}
+  box.innerHTML=data.map(w=>`<div class="submission" data-mod-word="${w.id}"><div class="topbar"><div><strong>${escapeHtml(w.term)}</strong><div class="meta">${escapeHtml(w.language)} · ${w.severity==="block"?"ปฏิเสธการส่ง":"ส่งตรวจโดย Admin"} · ${w.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</div></div><div class="btn-row" style="margin:0"><button class="btn secondary small" data-edit-mod-word="${w.id}">แก้ไข</button><button class="btn secondary small" data-toggle-mod-word="${w.id}" data-active="${w.is_active}">${w.is_active?"ปิด":"เปิด"}</button><button class="btn danger small" data-delete-mod-word="${w.id}">ลบ</button></div></div></div>`).join("");
+  window.__z4ModerationWords=data;
+}
+$("#refreshModWords").addEventListener("click",loadModerationWords);
+$("#addModWord").addEventListener("click",async()=>{
+  const term=$("#modWordTerm").value.trim();if(!term){modMessage("กรุณากรอกคำหรือวลี",true);return;}
+  const payload={term,language:$("#modWordLanguage").value.trim()||"th",severity:$("#modWordSeverity").value,is_active:true,match_variants:true};
+  const {error}=await db.from("moderation_words").insert(payload);
+  if(error){modMessage("เพิ่มคำไม่สำเร็จ: "+error.message,true);return;}
+  $("#modWordTerm").value="";modMessage("เพิ่มคำเรียบร้อยแล้ว");await loadModerationWords();
+});
+$("#modWordList").addEventListener("click",async e=>{
+  const edit=e.target.closest("[data-edit-mod-word]");
+  if(edit){const w=(window.__z4ModerationWords||[]).find(x=>x.id===edit.dataset.editModWord);if(!w)return;
+    const term=prompt("แก้ไขคำหรือวลี",w.term);if(term===null)return;if(!term.trim()){modMessage("คำต้องไม่เป็นค่าว่าง",true);return;}
+    const severity=prompt("พิมพ์ block เพื่อปฏิเสธ หรือ review เพื่อส่ง Admin ตรวจสอบ",w.severity);if(severity===null)return;if(!["block","review"].includes(severity)){modMessage("ค่า severity ต้องเป็น block หรือ review",true);return;}
+    const language=prompt("ภาษา",w.language)||w.language;const {error}=await db.from("moderation_words").update({term:term.trim(),severity,language,updated_at:new Date().toISOString()}).eq("id",w.id);
+    modMessage(error?"แก้ไขไม่สำเร็จ: "+error.message:"แก้ไขคำเรียบร้อยแล้ว",!!error);await loadModerationWords();return;
+  }
+  const toggle=e.target.closest("[data-toggle-mod-word]");if(toggle){const active=toggle.dataset.active!=="true";const {error}=await db.from("moderation_words").update({is_active:active,updated_at:new Date().toISOString()}).eq("id",toggle.dataset.toggleModWord);modMessage(error?error.message:(active?"เปิดใช้งานคำแล้ว":"ปิดใช้งานคำแล้ว"),!!error);await loadModerationWords();return;}
+  const del=e.target.closest("[data-delete-mod-word]");if(del){if(!confirm("ยืนยันลบคำนี้ออกจากรายการคัดกรอง?"))return;const {error}=await db.from("moderation_words").delete().eq("id",del.dataset.deleteModWord);modMessage(error?"ลบไม่สำเร็จ: "+error.message:"ลบคำเรียบร้อยแล้ว",!!error);await loadModerationWords();}
+});
 </script>
 </body></html>
 <!-- Trigger Vercel Production Deployment -->

@@ -650,6 +650,22 @@ form.addEventListener("submit", async (event) => {
 
   let uploadedPaths = [];
   try {
+    // Server-side content moderation runs before any image is uploaded to Storage.
+    const moderationText = [
+      document.getElementById("feedbackName").value,
+      document.getElementById("feedbackEmail").value,
+      addItem ? itemNameInput.value : document.getElementById("feedbackType").value,
+      messageInput.value
+    ].filter(Boolean).join("\n");
+    const imageData = addItem ? await Promise.all(files.map(file => new Promise((resolve,reject) => {
+      const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("อ่านไฟล์ภาพไม่สำเร็จ")); reader.readAsDataURL(file);
+    }))) : [];
+    const { data: moderation, error: moderationError } = await supabaseClient.functions.invoke("z4-content-moderation", {
+      body: { text: moderationText, images: imageData }
+    });
+    if (moderationError) throw new Error("ตรวจสอบเนื้อหาไม่สำเร็จ: " + moderationError.message);
+    if (moderation?.decision === "blocked") throw new Error(moderation.reason || "เนื้อหาไม่ผ่านการตรวจสอบ กรุณาแก้ไขก่อนส่ง");
+    if (moderation?.decision !== "passed" && moderation?.decision !== "review") throw new Error(moderation?.error || "ไม่สามารถยืนยันผลการตรวจสอบเนื้อหาได้");
     if (addItem) uploadedPaths = await uploadItemImages(files);
 
     const payload = {
@@ -667,6 +683,9 @@ form.addEventListener("submit", async (event) => {
         ? (document.getElementById("itemPart").value || null) : null,
       message: messageInput.value.trim(),
       image_paths: uploadedPaths,
+      moderation_status: moderation?.decision === "review" ? "review" : "passed",
+      moderation_reason: moderation?.decision === "review" ? (moderation.reason || "ต้องตรวจสอบโดย Admin") : null,
+      moderation_checked_at: new Date().toISOString(),
       hit_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statHitAtk").value || 0) : 0,
       grip_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statGripAtk").value || 0) : 0,
       team_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statTeamAtk").value || 0) : 0,
@@ -693,7 +712,7 @@ form.addEventListener("submit", async (event) => {
     modeAddItem.checked = true;
     statusBox.textContent = "";
     updateMode();
-    showSubmitResult(true);
+    showSubmitResult(true, moderation?.decision === "review" ? "ส่งข้อมูลแล้ว แต่มีข้อความที่ต้องให้ Admin ตรวจสอบก่อนอนุมัติ" : "");
   } catch (error) {
     console.error("Supabase submission error:", error);
     const detail = error && error.message ? error.message : String(error || "ไม่ทราบสาเหตุ");
