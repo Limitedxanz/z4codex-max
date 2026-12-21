@@ -41,7 +41,7 @@ const BUCKET = "new-item-images";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (s) => document.querySelector(s);
 const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const statFields = [["HitAtk","hit_atk"],["GripAtk","grip_atk"],["TeamAtk","team_atk"],["DoubleAtk","double_atk"],["SpecialAtk","special_atk"],["HitDef","hit_def"],["GripDef","grip_def"],["TeamDef","team_def"],["DoubleDef","double_def"],["SpecialDef","special_def"],["HP","hp"],["SP","sp"],["Cri","cri"],["Cri Dmg","cri_dmg"]];
+const statFields = [["HitAtk","hit_atk"],["GripAtk","grip_atk"],["TeamAtk","team_atk"],["DoubleAtk","double_atk"],["SpecialAtk","special_atk"],["HitDef","hit_def"],["GripDef","grip_def"],["TeamDef","team_def"],["DoubleDef","double_def"],["SpecialDef","special_def"],["HP","hp"],["SP","sp"],["Cri","cri"],["D.Cri","d_cri"],["A.ATK","a_atk"],["A.DEF","a_def"]];
 let submissions = [], activeFilter = "pending", currentUser = null;
 const statusNames = {pending:"รอตรวจสอบ",in_review:"กำลังตรวจสอบ",revision:"รอแก้ไข",approved:"อนุมัติแล้ว",rejected:"ไม่อนุมัติ",reviewed:"อ่านแล้ว"};
 function show(view){["loginView","deniedView","dashboardView"].forEach(id=>$("#"+id).classList.toggle("hidden",id!==view));}
@@ -101,13 +101,13 @@ function renderQueue(){
 }
 function cardHtml(x){
   const isItem=x.submission_type==="add_item";
-  const stats=isItem?'<div class="item-stats">'+statFields.map(([label,key])=>`<div class="stat-cell"><span>${label}</span><b>${escapeHtml(Number(x[key]??0).toLocaleString("en-US"))}</b></div>`).join("")+'</div>':'';
+  const stats=isItem?'<div class="item-stats">'+statFields.map(([label,key])=>`<div class="stat-cell"><span>${label}</span><b>${escapeHtml(Number((key==="d_cri" ? (x.d_cri ?? x.cri_dmg) : x[key]) ?? 0).toLocaleString("en-US"))}</b></div>`).join("")+'</div>':'';
   const imgs=(x._imageUrls||[]).map((url,i)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="ภาพไอเทม ${i+1}" loading="lazy"></a>`).join("");
   const date=x.created_at?new Date(x.created_at).toLocaleString("th-TH"):"ไม่ระบุวันที่";
-  const categoryOptions=[['Normal','Normal'],['DE','DE'],['Set','Set']].map(([v,l])=>`<option value="${v}" ${x.category===v?'selected':''}>${l}</option>`).join('');
-  const partValues=['hair','face','top','gloves','pants','shoes','accs','back','ring'];
+  const categoryOptions=[['Normal','Normal Slot'],['DE','DE Slot'],['Title','Title'],['Set','Set']].map(([v,l])=>`<option value="${v}" ${x.category===v?'selected':''}>${l}</option>`).join('');
+  const partValues=['hair','top','gloves','pants','shoes','accs','back','ring','orb'];
   const partOptions=partValues.map(v=>`<option value="${v}" ${x.item_part===v?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`).join('');
-  const partRequired=x.category!=='Set';
+  const partRequired=['Normal','DE'].includes(x.category);
   const classification=isItem?`<div class="classification-editor"><label>Category<select data-classification="category" data-id="${x.id}"><option value="">เลือก Category</option>${categoryOptions}</select></label><label data-part-wrap="${x.id}" ${partRequired?'':'hidden'}>Item Part<select data-classification="item_part" data-id="${x.id}" ${partRequired?'':'disabled'}><option value="">เลือก Item Part</option>${partOptions}</select></label><button type="button" class="btn secondary small classification-save" data-save-classification="${x.id}">บันทึก Category / Part</button></div>`:'';
   let actions='';
   if(isItem){
@@ -119,11 +119,11 @@ $("#queue").addEventListener("change",e=>{
   const categorySelect=e.target.closest('[data-classification="category"]');
   if(!categorySelect)return;
   const id=categorySelect.dataset.id;
-  const isSet=categorySelect.value==="Set";
+  const needsPart=["Normal","DE"].includes(categorySelect.value);
   const wrap=$(`[data-part-wrap="${id}"]`);
   const partSelect=$(`[data-classification="item_part"][data-id="${id}"]`);
-  if(wrap)wrap.hidden=isSet;
-  if(partSelect){partSelect.disabled=isSet;if(isSet)partSelect.value="";}
+  if(wrap)wrap.hidden=!needsPart;
+  if(partSelect){partSelect.disabled=!needsPart;if(!needsPart)partSelect.value="";}
 });
 
 $("#queue").addEventListener("click",async e=>{
@@ -132,19 +132,21 @@ $("#queue").addEventListener("click",async e=>{
     const id=saveClass.dataset.saveClassification;
     const category=$( `[data-classification="category"][data-id="${id}"]` ).value;
     const item_part=$( `[data-classification="item_part"][data-id="${id}"]` ).value;
-    const normalizedPart=category==="Set"?null:item_part;
-    if(!category||(category!=="Set"&&!normalizedPart)){alert(category==="Set"?"กรุณาเลือก Category":"กรุณาเลือก Category และ Item Part ให้ครบ");return;}
+    const needsPart=["Normal","DE"].includes(category);
+    const normalizedPart=needsPart?item_part:null;
+    if(!category||(needsPart&&!normalizedPart)){alert(needsPart?"กรุณาเลือก Category และ Item Part ให้ครบ":"กรุณาเลือก Category");return;}
     saveClass.disabled=true;saveClass.textContent="กำลังบันทึก...";
     const {error}=await db.rpc("admin_update_submission_classification",{p_submission_id:id,p_category:category,p_item_part:normalizedPart});
     if(error){alert("บันทึกไม่สำเร็จ: "+error.message);saveClass.disabled=false;saveClass.textContent="บันทึก Category / Part";return;}
-    alert(category==="Set"?"บันทึก Category Set แล้ว ไม่ต้องเลือก Item Part":"บันทึก Category และ Item Part แล้ว");
+    alert(needsPart?"บันทึก Category และ Item Part แล้ว":`บันทึก Category ${category} แล้ว ไม่ต้องเลือก Item Part`);
     await loadSubmissions();return;
   }
   const btn=e.target.closest("[data-action]");if(!btn)return;
   const id=btn.dataset.id,status=btn.dataset.action,row=submissions.find(x=>x.id===id);if(!row)return;
   let note="";
   if(status==="approved"){
-    if(!row.category||(row.category!=="Set"&&!row.item_part)){alert(row.category==="Set"?"กรุณาบันทึก Category ก่อนอนุมัติ":"กรุณาเลือกและบันทึก Category กับ Item Part ก่อนอนุมัติ");return;}
+    const needsPart=["Normal","DE"].includes(row.category);
+    if(!row.category||(needsPart&&!row.item_part)){alert(needsPart?"กรุณาเลือกและบันทึก Category กับ Item Part ก่อนอนุมัติ":"กรุณาบันทึก Category ก่อนอนุมัติ");return;}
     if(!confirm(`ยืนยันอนุมัติไอเทม “${row.item_name||"รายการนี้"}” และเผยแพร่ลงฐานข้อมูล Supabase?`))return;
   }else if(status==="rejected"||status==="revision"){
     note=prompt(status==="revision"?"ระบุสิ่งที่ต้องแก้ไข (จะแสดงเป็นหมายเหตุ Admin):":"ระบุเหตุผลที่ไม่อนุมัติ:","");

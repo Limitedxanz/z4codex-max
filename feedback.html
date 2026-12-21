@@ -283,8 +283,9 @@ body{
         <label for="itemCategory">Category <span style="color:#f5a000">*</span></label>
         <select id="itemCategory" name="category">
           <option value="" selected disabled>เลือก Category</option>
-          <option value="Normal">Normal</option>
-          <option value="DE">DE</option>
+          <option value="Normal">Normal Slot</option>
+          <option value="DE">DE Slot</option>
+          <option value="Title">Title</option>
           <option value="Set">Set</option>
         </select>
       </div>
@@ -292,11 +293,11 @@ body{
         <label for="itemPart">Item Part <span style="color:#f5a000">*</span></label>
         <select id="itemPart" name="item_part">
           <option value="" selected disabled>เลือกตำแหน่งไอเทม</option>
-          <option value="hair">Hair</option><option value="face">Face</option>
+          <option value="hair">Hair</option>
           <option value="top">Top</option><option value="gloves">Gloves</option>
           <option value="pants">Pants</option><option value="shoes">Shoes</option>
           <option value="accs">Accs</option><option value="back">Back</option>
-          <option value="ring">Ring</option>
+          <option value="ring">Ring</option><option value="orb">Orb</option>
         </select>
       </div>
 
@@ -483,7 +484,7 @@ function updateMode() {
   const categorySelect = document.getElementById("itemCategory");
   const partSelect = document.getElementById("itemPart");
   categorySelect.required = addItem;
-  const needsPart = addItem && categorySelect.value !== "Set";
+  const needsPart = addItem && ["Normal","DE"].includes(categorySelect.value);
   itemPartField.hidden = !needsPart;
   partSelect.required = needsPart;
   if (!needsPart) partSelect.value = "";
@@ -504,11 +505,12 @@ function updateMode() {
 }
 
 document.getElementById("itemCategory").addEventListener("change", () => {
-  const isSet = document.getElementById("itemCategory").value === "Set";
-  itemPartField.hidden = isSet;
+  const category = document.getElementById("itemCategory").value;
+  const needsPart = ["Normal","DE"].includes(category);
+  itemPartField.hidden = !needsPart;
   const partSelect = document.getElementById("itemPart");
-  partSelect.required = !isSet && currentMode() === "add_item";
-  if (isSet) partSelect.value = "";
+  partSelect.required = needsPart && currentMode() === "add_item";
+  if (!needsPart) partSelect.value = "";
 });
 
 modeFeedback.addEventListener("change", () => {
@@ -617,7 +619,9 @@ form.addEventListener("submit", async (event) => {
       feedback_type: addItem ? null : document.getElementById("feedbackType").value,
       item_name: addItem ? itemNameInput.value.trim() : null,
       category: addItem ? document.getElementById("itemCategory").value : null,
-      item_part: addItem && document.getElementById("itemCategory").value !== "Set"
+      title: addItem && ["Title","Set"].includes(document.getElementById("itemCategory").value)
+        ? itemNameInput.value.trim() : null,
+      item_part: addItem && ["Normal","DE"].includes(document.getElementById("itemCategory").value)
         ? (document.getElementById("itemPart").value || null) : null,
       message: messageInput.value.trim(),
       image_paths: uploadedPaths,

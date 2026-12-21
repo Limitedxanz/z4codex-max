@@ -263,12 +263,12 @@ const COLS = ["id","name","level","image_url","ability","hit_atk","grip_atk","te
 // slot: key = ไอดีช่อง, tab = ชื่อแท็บใน Google Sheet, label = ชื่อที่แสดง
 const DE_ROWS = [
   [{k:"hair",tab:"hair",l:"Hair"},{k:"top",tab:"top",l:"Top"},{k:"pants",tab:"pants",l:"Pants"},{k:"accs",tab:"accs",l:"Accessory"},{k:"ring",tab:"ring",l:"Ring"}],
-  [{k:"face",tab:"face",l:"Face"},{k:"gloves",tab:"gloves",l:"Gloves"},{k:"shoes",tab:"shoes",l:"Shoes"},{k:"back",tab:"back",l:"Back"},{k:"nickname",tab:"title",l:"Nickname",nickname:true}],
+  [{k:"gloves",tab:"gloves",l:"Gloves"},{k:"shoes",tab:"shoes",l:"Shoes"},{k:"back",tab:"back",l:"Back"},{k:"nickname",tab:"title",l:"Title",nickname:true}],
   Array.from({length:9},(_,i)=>({k:"orb"+(i+1),tab:"orb",l:"Orb "+(i+1),orb:true}))
 ];
 const NORMAL_ROWS = [
   [{k:"hair",tab:"hair",l:"Hair"},{k:"top",tab:"top",l:"Top"},{k:"pants",tab:"pants",l:"Pants"},{k:"accs",tab:"accs",l:"Accessory"},{k:"ring",tab:"ring",l:"Ring"}],
-  [{k:"face",tab:"face",l:"Face"},{k:"gloves",tab:"gloves",l:"Gloves"},{k:"shoes",tab:"shoes",l:"Shoes"},{k:"back",tab:"back",l:"Back"},{k:"normalSet",tab:"set",l:"Set",nickname:true}],
+  [{k:"gloves",tab:"gloves",l:"Gloves"},{k:"shoes",tab:"shoes",l:"Shoes"},{k:"back",tab:"back",l:"Back"},{k:"normalSet",tab:"set",l:"Set",nickname:true}],
   Array.from({length:9},(_,i)=>({k:"orb"+(i+1),tab:"orb",l:"Orb "+(i+1),orb:true}))
 ];
 const ROWS = DE_ROWS;
@@ -312,8 +312,17 @@ const escHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
 }[ch]));
 
 function load(d){
-  picked = d.picked || {}; extra = d.extra || {};
-  normalPicked = d.normalPicked || {}; normalExtra = d.normalExtra || {};
+  const partKeys = ["hair","top","gloves","pants","shoes","accs","back","ring"];
+  const orbKeys = Array.from({length:9},(_,i)=>"orb"+(i+1));
+  const fromPrefix = prefix => Object.fromEntries([...partKeys,...orbKeys].filter(k => d[prefix+k]).map(k => [k,d[prefix+k]]));
+  picked = {...fromPrefix("de_"), ...(d.picked || {})};
+  extra = d.extra || {};
+  normalPicked = {...fromPrefix("nm_"), ...(d.normalPicked || {})};
+  if (!d.picked && Array.isArray(d.de_orb)) d.de_orb.forEach((v,i)=>{ if(v) picked["orb"+(i+1)]=v; });
+  if (!d.normalPicked && Array.isArray(d.nm_orb)) d.nm_orb.forEach((v,i)=>{ if(v) normalPicked["orb"+(i+1)]=v; });
+  if (!picked.nickname && d.title) picked.nickname = d.title;
+  if (!normalPicked.normalSet && d.set) normalPicked.normalSet = d.set;
+  normalExtra = d.normalExtra || {};
   base = {...DEF_BASE, ...(d.base || {})}; level = d.level || 55;
   customSets = Array.isArray(d.customSets) ? d.customSets.map((set,i)=>({
     id: Number(set.id) || i+1, name: set.name || `Custom Set #${i+1}`,
@@ -322,7 +331,15 @@ function load(d){
   nextCustomId = Math.max(0,...customSets.map(set=>set.id))+1;
 }
 try { const raw = localStorage.getItem(STORE_KEY); if(raw) load(JSON.parse(raw)); } catch(e){}
-const snapshot = () => ({picked, extra, normalPicked, normalExtra, base, level, customSets});
+const snapshot = () => ({
+  picked, extra, normalPicked, normalExtra, base, level, customSets,
+  ...Object.fromEntries(Object.entries(normalPicked).map(([k,v]) => [`nm_${k==="normalSet"?"set":k.startsWith("orb")?"orb":k}`,v])),
+  ...Object.fromEntries(Object.entries(picked).map(([k,v]) => [`de_${k==="nickname"?"title":k.startsWith("orb")?"orb":k}`,v])),
+  title: picked.nickname || null,
+  set: normalPicked.normalSet || null,
+  nm_orb: Array.from({length:9},(_,i)=>normalPicked["orb"+(i+1)] || null),
+  de_orb: Array.from({length:9},(_,i)=>picked["orb"+(i+1)] || null)
+});
 function persistState(){
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(snapshot()));
@@ -336,33 +353,39 @@ function persistState(){
 const SUPABASE_URL = "https://oqqfqisyvjroeuzusyni.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gcevF9tTAJ-R2z5YghwL5Q_WZsNdVhM";
 const supabaseItemsClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-const itemCategoryForGroup = groupName => groupName === "normal" ? "Normal" : "DE";
+const itemCategoryForSlot = (slot, groupName) => {
+  if (slot.k === "nickname") return "Title";
+  if (slot.k === "normalSet") return "Set";
+  return groupName === "normal" ? "Normal" : "DE";
+};
 
-async function loadTab(tab, category = "DE") {
-  const cacheKey = "supabase::" + category + "::" + tab;
+async function loadTab(tab, category = "DE", itemPart = null) {
+  const cacheKey = "supabase::" + category + "::" + (itemPart || "all");
   if (cache[cacheKey]) return cache[cacheKey];
-  const { data, error } = await supabaseItemsClient
+  let query = supabaseItemsClient
     .from("items")
-    .select("id,name,description,category,item_stats(hit_atk,grip_atk,team_atk,double_atk,special_atk,hit_def,grip_def,team_def,double_def,special_def,hp,sp,cri,cri_dmg),item_images(storage_path,sort_order,is_primary)")
+    .select("id,name,title,level,ability,image_url,description,category,item_part,item_stats(hit_atk,grip_atk,team_atk,double_atk,special_atk,hit_def,grip_def,team_def,double_def,special_def,hp,sp,cri,cri_dmg,d_cri,a_atk,a_def),item_images(storage_path,sort_order,is_primary)")
     .eq("status", "published")
-    .eq("category", category)
-    .order("sort_order", { foreignTable: "item_images", ascending: true });
+    .eq("category", category);
+  if (["Normal","DE"].includes(category) && itemPart) query = query.eq("item_part", itemPart);
+  const { data, error } = await query.order("sort_order", { foreignTable: "item_images", ascending: true });
   if (error) throw new Error(error.message);
   const rows = (data || []).map(item => {
     const stats = Array.isArray(item.item_stats) ? (item.item_stats[0] || {}) : (item.item_stats || {});
     const images = Array.isArray(item.item_images) ? item.item_images.slice().sort((a,b) => (a.sort_order||0)-(b.sort_order||0)) : [];
     const primary = images.find(x => x.is_primary) || images[0];
-    const imageUrl = primary?.storage_path
+    const imageUrl = item.image_url || (primary?.storage_path
       ? supabaseItemsClient.storage.from("new-item-images").getPublicUrl(primary.storage_path).data.publicUrl
-      : "";
+      : "");
     return {
-      id: item.id, name: item.name, title: item.name, level: "", ability: item.description || "", image_url: imageUrl,
+      id: item.id, name: item.name, title: item.title || item.name, level: item.level || "",
+      ability: item.ability || item.description || "", image_url: imageUrl,
       hit_atk: stats.hit_atk || 0, grip_atk: stats.grip_atk || 0, team_atk: stats.team_atk || 0,
       double_atk: stats.double_atk || 0, special_atk: stats.special_atk || 0,
       hit_def: stats.hit_def || 0, grip_def: stats.grip_def || 0, team_def: stats.team_def || 0,
       double_def: stats.double_def || 0, special_def: stats.special_def || 0,
-      hp: stats.hp || 0, sp: stats.sp || 0, cri: stats.cri || 0, d_cri: stats.cri_dmg || 0,
-      a_atk: 0, a_def: 0
+      hp: stats.hp || 0, sp: stats.sp || 0, cri: stats.cri || 0, d_cri: stats.d_cri ?? stats.cri_dmg ?? 0,
+      a_atk: stats.a_atk || 0, a_def: stats.a_def || 0
     };
   });
   cache[cacheKey] = rows;
@@ -679,11 +702,16 @@ function paint(){
 
 async function openPicker(s, groupName = "de"){
   cur = {...s, groupName};
-  $("#dtitle").textContent = (groupName === "normal" ? "Normal Slot · " : "DE Slot · ") + s.l;
+  const pickerCategory = itemCategoryForSlot(s, groupName);
+  $("#dtitle").textContent = (pickerCategory === "Title" ? "Title" : pickerCategory === "Set" ? "Set" : (groupName === "normal" ? "Normal Slot · " : "DE Slot · ") + s.l);
   $("#q").value = "";
   $("#tb").innerHTML = ""; $("#empty").hidden = false; $("#empty").textContent = "กำลังโหลด...";
   $("#dlg").showModal();
-  try { list = await loadTab(s.tab, itemCategoryForGroup(groupName)); paint(); }
+  try {
+    const category = itemCategoryForSlot(s, groupName);
+    list = await loadTab(s.tab, category, ["Normal","DE"].includes(category) ? s.tab : null);
+    paint();
+  }
   catch(e){ $("#empty").textContent = "โหลดข้อมูลไม่สำเร็จ: " + e.message; }
 }
 
