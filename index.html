@@ -252,7 +252,9 @@ body{
 const DE_SHEET_ID = "1CpaT7_FQG00ziKEw9V3JOt7Ubg3ecK36UKfLxENEY40";
 const NORMAL_SHEET_ID = "1wgO60SDvzLUrDuEpCw9ee4WT2JRWcJ-WlHzJPMmcTrc";
 const SHEET_ID = DE_SHEET_ID;
-const STORE_KEY = "equipment-planner-v1";
+// เปลี่ยน storage version เพื่อเริ่มต้นด้วยช่องว่างและค่าพื้นฐานชุดใหม่
+// ข้อมูลเก่าที่เคยทำให้ตารางแสดงยอดรวมเดิมจะไม่ถูกโหลดกลับมาอัตโนมัติ
+const STORE_KEY = "equipment-planner-v2-default-base-510";
 const CUSTOM_FIELDS = [
   ["Hit Atk","hit_atk"],["Grip Atk","grip_atk"],["Team Atk","team_atk"],["Double Atk","double_atk"],["Special Atk","special_atk"],
   ["Hit Def","hit_def"],["Grip Def","grip_def"],["Team Def","team_def"],["Double Def","double_def"],["Special Def","special_def"],
