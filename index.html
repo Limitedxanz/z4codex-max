@@ -452,7 +452,8 @@ function loadTab(tab, sheetId = DE_SHEET_ID){
 
 */
 /* ---- คำนวณสเตตัส ----
-   A.ATK / A.DEF ที่กรอกในช่อง จะบวกเพิ่มให้ทุกค่า ATK / DEF ที่ไอเทมชิ้นนั้นมี (ค่าที่มากกว่า 0) */
+   A.Atk / A.Def จาก Normal Slot และ DE Slot จะถูกรวมแยก
+   แล้วนำไปบวกกับค่าสถานะ ATK / DEF ทั้ง 5 ค่า รองรับค่าติดลบ */
 function orbKind(name){
   const s = String(name || "").trim().toLowerCase().replace(/[\s-]+/g,"_");
   if(s.startsWith("yellow")) return "cri";
@@ -488,19 +489,40 @@ function bonus(){
         if(target && value) b[target] += value;
         continue;
       }
-      const ea = n(additions[k] && additions[k].a), ed = n(additions[k] && additions[k].d);
-      // A.Atk / A.Def ถูกบวกเข้าไปในทุกค่าสถานะของกลุ่มนั้น และรองรับค่าติดลบ
-      const A = v => n(v) + ea + n(it.a_atk);
-      const D = v => n(v) + ed + n(it.a_def);
-      b.hit_atk += A(it.hit_atk); b.grip_atk += A(it.grip_atk); b.team_atk += A(it.team_atk);
-      b.double_atk += A(it.double_atk); b.special_atk += A(it.special_atk);
-      b.hit_def += D(it.hit_def); b.grip_def += D(it.grip_def); b.team_def += D(it.team_def);
-      b.double_def += D(it.double_def); b.special_def += D(it.special_def);
+      // รวม A.Atk / A.Def แยกจากค่าสเตตัสพื้นฐานก่อน
+      // เพื่อให้ค่าจากช่องกรอกและค่าที่มากับไอเทมถูกนำไปคำนวณแน่นอน
+      const slotAtkBonus = Number(additions[k]?.a ?? 0);
+      const slotDefBonus = Number(additions[k]?.d ?? 0);
+      const itemAtkBonus = n(it.a_atk);
+      const itemDefBonus = n(it.a_def);
+
+      // เก็บยอดโบนัสแยกไว้ แล้วค่อยกระจายเข้าทุกค่าสถานะในกลุ่ม
+      b._a_atk = (b._a_atk || 0) + (Number.isFinite(slotAtkBonus) ? slotAtkBonus : 0) + itemAtkBonus;
+      b._a_def = (b._a_def || 0) + (Number.isFinite(slotDefBonus) ? slotDefBonus : 0) + itemDefBonus;
+
+      b.hit_atk += n(it.hit_atk); b.grip_atk += n(it.grip_atk); b.team_atk += n(it.team_atk);
+      b.double_atk += n(it.double_atk); b.special_atk += n(it.special_atk);
+      b.hit_def += n(it.hit_def); b.grip_def += n(it.grip_def); b.team_def += n(it.team_def);
+      b.double_def += n(it.double_def); b.special_def += n(it.special_def);
       b.hp += n(it.hp); b.sp += n(it.sp); b.cri += n(it.cri); b.d_cri += n(it.d_cri);
     }
   };
   addPicked(normalPicked, normalExtra);
   addPicked(picked, extra);
+
+  // A.Atk เพิ่มให้ ATK ทั้ง 5 ค่า และ A.Def เพิ่มให้ DEF ทั้ง 5 ค่า
+  // รองรับค่าติดลบโดยบวกตามค่าจริง ไม่มีการตัดค่าที่น้อยกว่าศูนย์
+  const totalAAtk = n(b._a_atk);
+  const totalADef = n(b._a_def);
+  for(const key of ["hit_atk","grip_atk","team_atk","double_atk","special_atk"]) {
+    b[key] += totalAAtk;
+  }
+  for(const key of ["hit_def","grip_def","team_def","double_def","special_def"]) {
+    b[key] += totalADef;
+  }
+  delete b._a_atk;
+  delete b._a_def;
+
   for(const set of customSets){
     for(const [,key] of CUSTOM_FIELDS) b[key] += n(set.stats && set.stats[key]);
   }
@@ -657,14 +679,23 @@ $("#customSets").addEventListener("click", e => {
 
 // กรอก A.ATK / A.DEF
 function handleSlotInput(e){
-  const t = e.target; if(!t.dataset.k) return;
+  const t = e.target;
+  if(!t || !t.dataset || !t.dataset.k || !["a","d"].includes(t.dataset.f)) return;
+
   const target = t.dataset.group === "normal" ? normalExtra : extra;
-  (target[t.dataset.k] = target[t.dataset.k] || {})[t.dataset.f] = t.value === "" ? "" : Number(t.value);
+  const raw = String(t.value ?? "").trim();
+  const parsed = raw === "" ? 0 : Number(raw);
+  (target[t.dataset.k] = target[t.dataset.k] || {})[t.dataset.f] =
+    raw === "" ? "" : (Number.isFinite(parsed) ? parsed : 0);
+
   persistState();
   renderPanel();
 }
-$("#normalRows").addEventListener("input", handleSlotInput);
-$("#rows").addEventListener("input", handleSlotInput);
+["normalRows","rows"].forEach(id => {
+  const root = $("#"+id);
+  root.addEventListener("input", handleSlotInput);
+  root.addEventListener("change", handleSlotInput);
+});
 // แก้ค่าพื้นฐาน
 $("#panel").addEventListener("change", e => {
   const t = e.target; if(!t.dataset.b) return;
