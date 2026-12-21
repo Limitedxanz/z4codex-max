@@ -64,7 +64,9 @@ td img{width:46px;height:46px;border:2px solid #c9a227;border-radius:4px;object-
 .st .nm2{flex:1}
 .st .v{font-weight:600;min-width:60px;text-align:right}
 .st .v.up{color:#2cff3a}
+.st .v.down{color:#ff4545}
 .st .p{color:#35b8e8;font-size:12px;min-width:64px;text-align:right}
+.st .p.down{color:#ff4545}
 .st input{width:84px;background:#000;border:1px solid var(--gold);color:var(--ink);border-radius:4px;padding:3px 6px;font:inherit;font-size:13px;text-align:right}
 .ab .btn{width:100%;display:block;font-size:12px;padding:9px 6px;margin-bottom:10px}
 .ab .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -564,8 +566,11 @@ function renderPanel(){
   const rowsHTML = rows => rows.map(([label,key,u]) => {
     const add = b[key], total = n(base[key]) + add;
     if(editing) return `<div class="st"><span class="nm2">${label}</span><input type="number" step="any" data-b="${key}" value="${base[key]}"></div>`;
-    return `<div class="st"><span class="nm2">${label}</span><span class="v ${add?'up':''}">${fmt(total,u)}</span>` +
-      `<span class="p">${add ? "(+" + fmt(add,u) + ")" : ""}</span></div>`;
+    const totalClass = total < 0 ? "down" : (add > 0 ? "up" : "");
+    const addClass = add < 0 ? "down" : "";
+    const addText = add > 0 ? "(+" + fmt(add,u) + ")" : add < 0 ? "(-" + fmt(Math.abs(add),u) + ")" : "";
+    return `<div class="st"><span class="nm2">${label}</span><span class="v ${totalClass}">${fmt(total,u)}</span>` +
+      `<span class="p ${addClass}">${addText}</span></div>`;
   }).join("");
   const [atkG, defG, hpG, otherG] = GROUPS;
   $("#panel").innerHTML =
