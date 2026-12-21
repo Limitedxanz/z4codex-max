@@ -489,8 +489,9 @@ function bonus(){
         continue;
       }
       const ea = n(additions[k] && additions[k].a), ed = n(additions[k] && additions[k].d);
-      const A = v => n(v) > 0 ? n(v) + ea + n(it.a_atk) : 0;
-      const D = v => n(v) > 0 ? n(v) + ed + n(it.a_def) : 0;
+      // A.Atk / A.Def ถูกบวกเข้าไปในทุกค่าสถานะของกลุ่มนั้น และรองรับค่าติดลบ
+      const A = v => n(v) + ea + n(it.a_atk);
+      const D = v => n(v) + ed + n(it.a_def);
       b.hit_atk += A(it.hit_atk); b.grip_atk += A(it.grip_atk); b.team_atk += A(it.team_atk);
       b.double_atk += A(it.double_atk); b.special_atk += A(it.special_atk);
       b.hit_def += D(it.hit_def); b.grip_def += D(it.grip_def); b.team_def += D(it.team_def);
@@ -693,7 +694,7 @@ function rowHTML(it,idx){
     <td class="s">${isOrb ? orbCell("sp") : (n(it.sp)?"sp +"+it.sp:"")}</td>
     <td class="c">${isOrb ? orbCell("cri") : (n(it.cri)?it.cri:"")}</td>
     <td class="dc">${isOrb ? orbCell("d_cri") : (n(it.d_cri)?it.d_cri:"")}</td>
-    <td>${!isOrb && n(it.a_atk)?"+"+it.a_atk:""}</td><td>${!isOrb && n(it.a_def)?"+"+it.a_def:""}</td></tr>`;
+    <td>${!isOrb && n(it.a_atk) ? (n(it.a_atk) > 0 ? "+" : "") + n(it.a_atk) : ""}</td><td>${!isOrb && n(it.a_def) ? (n(it.a_def) > 0 ? "+" : "") + n(it.a_def) : ""}</td></tr>`;
 }
 
 let list = [];
