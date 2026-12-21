@@ -107,31 +107,44 @@ function cardHtml(x){
   const categoryOptions=[['Normal','Normal'],['DE','DE'],['Set','Set']].map(([v,l])=>`<option value="${v}" ${x.category===v?'selected':''}>${l}</option>`).join('');
   const partValues=['hair','face','top','gloves','pants','shoes','accs','back','ring'];
   const partOptions=partValues.map(v=>`<option value="${v}" ${x.item_part===v?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`).join('');
-  const classification=isItem?`<div class="classification-editor"><label>Category<select data-classification="category" data-id="${x.id}"><option value="">เลือก Category</option>${categoryOptions}</select></label><label>Item Part<select data-classification="item_part" data-id="${x.id}"><option value="">เลือก Item Part</option>${partOptions}</select></label><button type="button" class="btn secondary small classification-save" data-save-classification="${x.id}">บันทึก Category / Part</button></div>`:'';
+  const partRequired=x.category!=='Set';
+  const classification=isItem?`<div class="classification-editor"><label>Category<select data-classification="category" data-id="${x.id}"><option value="">เลือก Category</option>${categoryOptions}</select></label><label data-part-wrap="${x.id}" ${partRequired?'':'hidden'}>Item Part<select data-classification="item_part" data-id="${x.id}" ${partRequired?'':'disabled'}><option value="">เลือก Item Part</option>${partOptions}</select></label><button type="button" class="btn secondary small classification-save" data-save-classification="${x.id}">บันทึก Category / Part</button></div>`:'';
   let actions='';
   if(isItem){
     if(!["approved","rejected"].includes(x.status))actions=`<button class="btn good small" data-action="approved" data-id="${x.id}">อนุมัติและเผยแพร่</button><button class="btn secondary small" data-action="in_review" data-id="${x.id}">กำลังตรวจสอบ</button><button class="btn secondary small" data-action="revision" data-id="${x.id}">ขอให้แก้ไข</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ไม่อนุมัติ</button>`;
   }else if(x.status!=="reviewed"&&x.status!=="rejected")actions=`<button class="btn good small" data-action="reviewed" data-id="${x.id}">ทำเครื่องหมายว่าอ่านแล้ว</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ปิด / ไม่ดำเนินการ</button>`;
   return `<article class="submission"><div class="submission-head"><div><h3>${escapeHtml(isItem?(x.item_name||"ไม่ระบุชื่อไอเทม"):(x.feedback_type||"Feedback"))}</h3><div class="meta">${isItem?"Add New Item":"Feedback"} · ${escapeHtml(x.name||"ไม่ระบุชื่อ")} · ${escapeHtml(x.email||"ไม่มีอีเมล")}<br>${escapeHtml(date)} · ID: ${escapeHtml(x.id)}</div></div><span class="badge ${escapeHtml(x.status||"pending")}">${escapeHtml(statusNames[x.status]||"รอตรวจสอบ")}</span></div><div class="details"><div><div class="message">${escapeHtml(x.message||"ไม่มีรายละเอียด")}</div>${classification}${stats}${imgs?`<div class="images">${imgs}</div>`:""}${x.admin_note?`<div class="admin-note">หมายเหตุ Admin: ${escapeHtml(x.admin_note)}</div>`:""}</div></div>${actions?`<div class="btn-row">${actions}</div>`:""}</article>`;
 }
+$("#queue").addEventListener("change",e=>{
+  const categorySelect=e.target.closest('[data-classification="category"]');
+  if(!categorySelect)return;
+  const id=categorySelect.dataset.id;
+  const isSet=categorySelect.value==="Set";
+  const wrap=$(`[data-part-wrap="${id}"]`);
+  const partSelect=$(`[data-classification="item_part"][data-id="${id}"]`);
+  if(wrap)wrap.hidden=isSet;
+  if(partSelect){partSelect.disabled=isSet;if(isSet)partSelect.value="";}
+});
+
 $("#queue").addEventListener("click",async e=>{
   const saveClass=e.target.closest("[data-save-classification]");
   if(saveClass){
     const id=saveClass.dataset.saveClassification;
     const category=$( `[data-classification="category"][data-id="${id}"]` ).value;
     const item_part=$( `[data-classification="item_part"][data-id="${id}"]` ).value;
-    if(!category||!item_part){alert("กรุณาเลือก Category และ Item Part ให้ครบ");return;}
+    const normalizedPart=category==="Set"?null:item_part;
+    if(!category||(category!=="Set"&&!normalizedPart)){alert(category==="Set"?"กรุณาเลือก Category":"กรุณาเลือก Category และ Item Part ให้ครบ");return;}
     saveClass.disabled=true;saveClass.textContent="กำลังบันทึก...";
-    const {error}=await db.rpc("admin_update_submission_classification",{p_submission_id:id,p_category:category,p_item_part:item_part});
+    const {error}=await db.rpc("admin_update_submission_classification",{p_submission_id:id,p_category:category,p_item_part:normalizedPart});
     if(error){alert("บันทึกไม่สำเร็จ: "+error.message);saveClass.disabled=false;saveClass.textContent="บันทึก Category / Part";return;}
-    alert("บันทึก Category และ Item Part แล้ว");
+    alert(category==="Set"?"บันทึก Category Set แล้ว ไม่ต้องเลือก Item Part":"บันทึก Category และ Item Part แล้ว");
     await loadSubmissions();return;
   }
   const btn=e.target.closest("[data-action]");if(!btn)return;
   const id=btn.dataset.id,status=btn.dataset.action,row=submissions.find(x=>x.id===id);if(!row)return;
   let note="";
   if(status==="approved"){
-    if(!row.category||!row.item_part){alert("กรุณาเลือกและบันทึก Category กับ Item Part ก่อนอนุมัติ");return;}
+    if(!row.category||(row.category!=="Set"&&!row.item_part)){alert(row.category==="Set"?"กรุณาบันทึก Category ก่อนอนุมัติ":"กรุณาเลือกและบันทึก Category กับ Item Part ก่อนอนุมัติ");return;}
     if(!confirm(`ยืนยันอนุมัติไอเทม “${row.item_name||"รายการนี้"}” และเผยแพร่ลงฐานข้อมูล Supabase?`))return;
   }else if(status==="rejected"||status==="revision"){
     note=prompt(status==="revision"?"ระบุสิ่งที่ต้องแก้ไข (จะแสดงเป็นหมายเหตุ Admin):":"ระบุเหตุผลที่ไม่อนุมัติ:","");

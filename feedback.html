@@ -480,8 +480,13 @@ function updateMode() {
 
   document.getElementById("feedbackType").required = !addItem;
   itemNameInput.required = addItem;
-  document.getElementById("itemCategory").required = addItem;
-  document.getElementById("itemPart").required = addItem;
+  const categorySelect = document.getElementById("itemCategory");
+  const partSelect = document.getElementById("itemPart");
+  categorySelect.required = addItem;
+  const needsPart = addItem && categorySelect.value !== "Set";
+  itemPartField.hidden = !needsPart;
+  partSelect.required = needsPart;
+  if (!needsPart) partSelect.value = "";
   imageInput.required = addItem;
 
   messageLabel.textContent = addItem ? "รายละเอียดไอเทม / ข้อมูลเพิ่มเติม" : "รายละเอียดความคิดเห็น";
@@ -497,6 +502,14 @@ function updateMode() {
     : "กรุณาตั้งค่า Supabase URL และ anon key ก่อนเปิดใช้งานส่งข้อมูลจริง";
   statusBox.textContent = "";
 }
+
+document.getElementById("itemCategory").addEventListener("change", () => {
+  const isSet = document.getElementById("itemCategory").value === "Set";
+  itemPartField.hidden = isSet;
+  const partSelect = document.getElementById("itemPart");
+  partSelect.required = !isSet && currentMode() === "add_item";
+  if (isSet) partSelect.value = "";
+});
 
 modeFeedback.addEventListener("change", () => {
   if (modeFeedback.checked) {
@@ -604,7 +617,8 @@ form.addEventListener("submit", async (event) => {
       feedback_type: addItem ? null : document.getElementById("feedbackType").value,
       item_name: addItem ? itemNameInput.value.trim() : null,
       category: addItem ? document.getElementById("itemCategory").value : null,
-      item_part: addItem ? document.getElementById("itemPart").value : null,
+      item_part: addItem && document.getElementById("itemCategory").value !== "Set"
+        ? (document.getElementById("itemPart").value || null) : null,
       message: messageInput.value.trim(),
       image_paths: uploadedPaths,
       hit_atk: Number(document.getElementById("statHitAtk").value || 0),
