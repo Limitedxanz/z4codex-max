@@ -225,6 +225,7 @@ body{
 #submitResultDetail{max-height:150px;overflow:auto;margin:0 0 16px;padding:10px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #383838;border-radius:8px;background:#0b0b0b;color:#ffb4b4;font:11px/1.6 monospace}
 .submit-result-content .feedback-submit{min-width:110px}
 
+#itemLevel{font-weight:700}#itemLevel option[value="Medium"]{color:#fff}#itemLevel option[value="High"]{color:#3498ff}#itemLevel option[value="Unique"]{color:#b56bff}#itemLevel option[value="Rare"]{color:#ffe033}#itemLevel option[value="Legend"]{color:#ff9a32}#itemLevel option[value="Ultimate"]{color:#ff78c8}#itemLevel option[value="Mystic"]{color:#55e6dc}
 </style>
 </head>
 <body>
@@ -300,6 +301,20 @@ body{
           <option value="nm_pants">Pants</option><option value="nm_shoes">Shoes</option>
           <option value="nm_accs">Accs</option><option value="nm_back">Back</option>
           <option value="nm_ring">Ring</option>
+        </select>
+      </div>
+
+      <div class="feedback-field" id="itemLevelField" hidden>
+        <label for="itemLevel">Level <span style="color:#f5a000">*</span></label>
+        <select id="itemLevel" name="level">
+          <option value="" selected disabled>เลือกระดับไอเทม</option>
+          <option value="Medium" style="color:#ffffff">Medium</option>
+          <option value="High" style="color:#3498ff">High</option>
+          <option value="Unique" style="color:#b56bff">Unique</option>
+          <option value="Rare" style="color:#ffe033">Rare</option>
+          <option value="Legend" style="color:#ff9a32">Legend</option>
+          <option value="Ultimate" style="color:#ff78c8">Ultimate</option>
+          <option value="Mystic" style="color:#55e6dc">Mystic</option>
         </select>
       </div>
 
@@ -402,6 +417,8 @@ const imageUploadField = document.getElementById("imageUploadField");
 const itemNameInput = document.getElementById("itemName");
 const itemCategoryField = document.getElementById("itemCategoryField");
 const itemPartField = document.getElementById("itemPartField");
+const itemLevelField = document.getElementById("itemLevelField");
+const itemLevelSelect = document.getElementById("itemLevel");
 const imageInput = document.getElementById("itemImages");
 const messageInput = document.getElementById("feedbackMessage");
 const messageLabel = document.getElementById("messageLabel");
@@ -487,7 +504,12 @@ function updateMode() {
   itemNameField.hidden = !addItem;
   itemCategoryField.hidden = !addItem;
   itemPartField.hidden = !addItem;
-  itemStatsField.hidden = !addItem;
+  const categoryValue = document.getElementById("itemCategory").value;
+  const needsLevel = addItem && ["Normal","DE","Set"].includes(categoryValue);
+  itemLevelField.hidden = !needsLevel;
+  itemLevelSelect.required = needsLevel;
+  if (!needsLevel) itemLevelSelect.value = "";
+  itemStatsField.hidden = !(addItem && categoryValue === "Title");
   imageUploadField.hidden = !addItem;
 
   document.getElementById("feedbackType").required = !addItem;
@@ -524,6 +546,11 @@ document.getElementById("itemCategory").addEventListener("change", () => {
   const partSelect = document.getElementById("itemPart");
   partSelect.required = needsPart && currentMode() === "add_item";
   if (!needsPart) partSelect.value = "";
+  const needsLevel = ["Normal","DE","Set"].includes(category) && currentMode() === "add_item";
+  itemLevelField.hidden = !needsLevel;
+  itemLevelSelect.required = needsLevel;
+  if (!needsLevel) itemLevelSelect.value = "";
+  itemStatsField.hidden = !(currentMode() === "add_item" && category === "Title");
 });
 
 modeFeedback.addEventListener("change", () => {
@@ -632,26 +659,28 @@ form.addEventListener("submit", async (event) => {
       feedback_type: addItem ? null : document.getElementById("feedbackType").value,
       item_name: addItem ? itemNameInput.value.trim() : null,
       category: addItem ? document.getElementById("itemCategory").value : null,
+      level: addItem && ["Normal","DE","Set"].includes(document.getElementById("itemCategory").value)
+        ? itemLevelSelect.value : null,
       title: addItem && ["Title","Set"].includes(document.getElementById("itemCategory").value)
         ? itemNameInput.value.trim() : null,
       item_part: addItem && ["Normal","DE"].includes(document.getElementById("itemCategory").value)
         ? (document.getElementById("itemPart").value || null) : null,
       message: messageInput.value.trim(),
       image_paths: uploadedPaths,
-      hit_atk: Number(document.getElementById("statHitAtk").value || 0),
-      grip_atk: Number(document.getElementById("statGripAtk").value || 0),
-      team_atk: Number(document.getElementById("statTeamAtk").value || 0),
-      double_atk: Number(document.getElementById("statDoubleAtk").value || 0),
-      special_atk: Number(document.getElementById("statSpecialAtk").value || 0),
-      hit_def: Number(document.getElementById("statHitDef").value || 0),
-      grip_def: Number(document.getElementById("statGripDef").value || 0),
-      team_def: Number(document.getElementById("statTeamDef").value || 0),
-      double_def: Number(document.getElementById("statDoubleDef").value || 0),
-      special_def: Number(document.getElementById("statSpecialDef").value || 0),
-      hp: Number(document.getElementById("statHp").value || 0),
-      sp: Number(document.getElementById("statSp").value || 0),
-      cri: Number(document.getElementById("statCri").value || 0),
-      cri_dmg: Number(document.getElementById("statCriDmg").value || 0)
+      hit_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statHitAtk").value || 0) : 0,
+      grip_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statGripAtk").value || 0) : 0,
+      team_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statTeamAtk").value || 0) : 0,
+      double_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statDoubleAtk").value || 0) : 0,
+      special_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statSpecialAtk").value || 0) : 0,
+      hit_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statHitDef").value || 0) : 0,
+      grip_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statGripDef").value || 0) : 0,
+      team_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statTeamDef").value || 0) : 0,
+      double_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statDoubleDef").value || 0) : 0,
+      special_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statSpecialDef").value || 0) : 0,
+      hp: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statHp").value || 0) : 0,
+      sp: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statSp").value || 0) : 0,
+      cri: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statCri").value || 0) : 0,
+      cri_dmg: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statCriDmg").value || 0) : 0
     };
 
     const { error } = await supabaseClient.from(SUPABASE_TABLE).insert(payload);
