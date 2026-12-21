@@ -509,7 +509,9 @@ function updateMode() {
   itemLevelField.hidden = !needsLevel;
   itemLevelSelect.required = needsLevel;
   if (!needsLevel) itemLevelSelect.value = "";
-  itemStatsField.hidden = !(addItem && categoryValue === "Title");
+  const showAbility = addItem && ["Normal", "DE", "Set", "Orb", "Title"].includes(categoryValue);
+  itemStatsField.hidden = !showAbility;
+  abilityInputs.forEach(input => { input.required = showAbility; });
   imageUploadField.hidden = !addItem;
 
   document.getElementById("feedbackType").required = !addItem;
@@ -550,7 +552,9 @@ document.getElementById("itemCategory").addEventListener("change", () => {
   itemLevelField.hidden = !needsLevel;
   itemLevelSelect.required = needsLevel;
   if (!needsLevel) itemLevelSelect.value = "";
-  itemStatsField.hidden = !(currentMode() === "add_item" && category === "Title");
+  const showAbility = currentMode() === "add_item" && ["Normal", "DE", "Set", "Orb", "Title"].includes(category);
+  itemStatsField.hidden = !showAbility;
+  abilityInputs.forEach(input => { input.required = showAbility; });
 });
 
 modeFeedback.addEventListener("change", () => {
@@ -686,20 +690,20 @@ form.addEventListener("submit", async (event) => {
       moderation_status: moderation?.decision === "review" ? "review" : "passed",
       moderation_reason: moderation?.decision === "review" ? (moderation.reason || "ต้องตรวจสอบโดย Admin") : null,
       moderation_checked_at: new Date().toISOString(),
-      hit_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statHitAtk").value || 0) : 0,
-      grip_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statGripAtk").value || 0) : 0,
-      team_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statTeamAtk").value || 0) : 0,
-      double_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statDoubleAtk").value || 0) : 0,
-      special_atk: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statSpecialAtk").value || 0) : 0,
-      hit_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statHitDef").value || 0) : 0,
-      grip_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statGripDef").value || 0) : 0,
-      team_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statTeamDef").value || 0) : 0,
-      double_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statDoubleDef").value || 0) : 0,
-      special_def: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statSpecialDef").value || 0) : 0,
-      hp: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statHp").value || 0) : 0,
-      sp: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statSp").value || 0) : 0,
-      cri: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statCri").value || 0) : 0,
-      cri_dmg: document.getElementById("itemCategory").value === "Title" ? Number(document.getElementById("statCriDmg").value || 0) : 0
+      hit_atk: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statHitAtk").value || 0) : 0,
+      grip_atk: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statGripAtk").value || 0) : 0,
+      team_atk: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statTeamAtk").value || 0) : 0,
+      double_atk: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statDoubleAtk").value || 0) : 0,
+      special_atk: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statSpecialAtk").value || 0) : 0,
+      hit_def: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statHitDef").value || 0) : 0,
+      grip_def: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statGripDef").value || 0) : 0,
+      team_def: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statTeamDef").value || 0) : 0,
+      double_def: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statDoubleDef").value || 0) : 0,
+      special_def: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statSpecialDef").value || 0) : 0,
+      hp: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statHp").value || 0) : 0,
+      sp: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statSp").value || 0) : 0,
+      cri: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statCri").value || 0) : 0,
+      cri_dmg: ["Normal", "DE", "Set", "Orb", "Title"].includes(document.getElementById("itemCategory").value) ? Number(document.getElementById("statCriDmg").value || 0) : 0
     };
 
     const { error } = await supabaseClient.from(SUPABASE_TABLE).insert(payload);
