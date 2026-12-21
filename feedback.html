@@ -293,11 +293,12 @@ body{
         <label for="itemPart">Item Part <span style="color:#f5a000">*</span></label>
         <select id="itemPart" name="item_part">
           <option value="" selected disabled>เลือกตำแหน่งไอเทม</option>
-          <option value="hair">Hair</option>
-          <option value="top">Top</option><option value="gloves">Gloves</option>
-          <option value="pants">Pants</option><option value="shoes">Shoes</option>
-          <option value="accs">Accs</option><option value="back">Back</option>
-          <option value="ring">Ring</option><option value="orb">Orb</option>
+          <option value="nm_hair">Hair</option>
+          <option value="nm_face">Face</option>
+          <option value="nm_top">Top</option><option value="nm_gloves">Gloves</option>
+          <option value="nm_pants">Pants</option><option value="nm_shoes">Shoes</option>
+          <option value="nm_accs">Accs</option><option value="nm_back">Back</option>
+          <option value="nm_ring">Ring</option><option value="nm_orb">Orb</option>
         </select>
       </div>
 
@@ -465,6 +466,15 @@ function currentMode() {
   return modeAddItem.checked ? "add_item" : "feedback";
 }
 
+function updateItemPartOptions(category) {
+  const select = document.getElementById("itemPart");
+  const prefix = category === "Normal" ? "nm_" : category === "DE" ? "de_" : "";
+  const parts = [["hair","Hair"],["face","Face"],["top","Top"],["gloves","Gloves"],["pants","Pants"],["shoes","Shoes"],["accs","Accs"],["back","Back"],["ring","Ring"],["orb","Orb"]];
+  const previous = select.value;
+  select.innerHTML = '<option value="" selected disabled>เลือกตำแหน่งไอเทม</option>' + parts.map(([key,label]) => `<option value="${prefix+key}">${label}</option>`).join("");
+  if (parts.some(([key]) => prefix+key === previous)) select.value = previous;
+}
+
 function updateMode() {
   const addItem = currentMode() === "add_item";
 
@@ -482,6 +492,7 @@ function updateMode() {
   document.getElementById("feedbackType").required = !addItem;
   itemNameInput.required = addItem;
   const categorySelect = document.getElementById("itemCategory");
+  updateItemPartOptions(categorySelect.value);
   const partSelect = document.getElementById("itemPart");
   categorySelect.required = addItem;
   const needsPart = addItem && ["Normal","DE"].includes(categorySelect.value);
@@ -506,6 +517,7 @@ function updateMode() {
 
 document.getElementById("itemCategory").addEventListener("change", () => {
   const category = document.getElementById("itemCategory").value;
+  updateItemPartOptions(category);
   const needsPart = ["Normal","DE"].includes(category);
   itemPartField.hidden = !needsPart;
   const partSelect = document.getElementById("itemPart");

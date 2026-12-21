@@ -105,8 +105,9 @@ function cardHtml(x){
   const imgs=(x._imageUrls||[]).map((url,i)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="ภาพไอเทม ${i+1}" loading="lazy"></a>`).join("");
   const date=x.created_at?new Date(x.created_at).toLocaleString("th-TH"):"ไม่ระบุวันที่";
   const categoryOptions=[['Normal','Normal Slot'],['DE','DE Slot'],['Title','Title'],['Set','Set']].map(([v,l])=>`<option value="${v}" ${x.category===v?'selected':''}>${l}</option>`).join('');
-  const partValues=['hair','top','gloves','pants','shoes','accs','back','ring','orb'];
-  const partOptions=partValues.map(v=>`<option value="${v}" ${x.item_part===v?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`).join('');
+  const partValues=['hair','face','top','gloves','pants','shoes','accs','back','ring','orb'];
+  const partPrefix=x.category==='Normal'?'nm_':x.category==='DE'?'de_':'';
+  const partOptions=partValues.map(v=>{const value=partPrefix+v;return `<option value="${value}" ${x.item_part===value?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`;}).join('');
   const partRequired=['Normal','DE'].includes(x.category);
   const classification=isItem?`<div class="classification-editor"><label>Category<select data-classification="category" data-id="${x.id}"><option value="">เลือก Category</option>${categoryOptions}</select></label><label data-part-wrap="${x.id}" ${partRequired?'':'hidden'}>Item Part<select data-classification="item_part" data-id="${x.id}" ${partRequired?'':'disabled'}><option value="">เลือก Item Part</option>${partOptions}</select></label><button type="button" class="btn secondary small classification-save" data-save-classification="${x.id}">บันทึก Category / Part</button></div>`:'';
   let actions='';
@@ -123,7 +124,13 @@ $("#queue").addEventListener("change",e=>{
   const wrap=$(`[data-part-wrap="${id}"]`);
   const partSelect=$(`[data-classification="item_part"][data-id="${id}"]`);
   if(wrap)wrap.hidden=!needsPart;
-  if(partSelect){partSelect.disabled=!needsPart;if(!needsPart)partSelect.value="";}
+  if(partSelect){
+    const prefix=categorySelect.value==='Normal'?'nm_':categorySelect.value==='DE'?'de_':'';
+    const parts=['hair','face','top','gloves','pants','shoes','accs','back','ring','orb'];
+    partSelect.innerHTML='<option value="">เลือก Item Part</option>'+parts.map(v=>`<option value="${prefix+v}">${v.charAt(0).toUpperCase()+v.slice(1)}</option>`).join('');
+    partSelect.disabled=!needsPart;
+    if(!needsPart)partSelect.value="";
+  }
 });
 
 $("#queue").addEventListener("click",async e=>{
