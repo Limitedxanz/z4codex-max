@@ -483,24 +483,36 @@ function bonus(){
   const b = {hit_atk:0,grip_atk:0,team_atk:0,double_atk:0,special_atk:0,
     hit_def:0,grip_def:0,team_def:0,double_def:0,special_def:0,hp:0,sp:0,cri:0,d_cri:0};
   const addPicked = (selection, additions) => {
-    for(const k in selection){
-      const it = selection[k];
+    // รวมทุกช่องที่มีไอเทมหรือมีตัวเลขกรอกไว้
+    // A.Atk / A.Def ต้องคำนวณได้แม้ยังไม่ได้เลือกไอเทมในช่องนั้น
+    const slotKeys = new Set([
+      ...Object.keys(selection || {}),
+      ...Object.keys(additions || {})
+    ]);
+
+    for(const k of slotKeys){
+      const it = selection[k] || null;
+      const slotExtra = additions[k] || {};
+
+      // รับค่าโบนัสจากช่องกรอกทันที ไม่ต้องมีไอเทมก่อน
+      if(!String(k).startsWith("orb")){
+        const slotAtkBonus = Number(slotExtra.a ?? 0);
+        const slotDefBonus = Number(slotExtra.d ?? 0);
+        b._a_atk = (b._a_atk || 0) + (Number.isFinite(slotAtkBonus) ? slotAtkBonus : 0);
+        b._a_def = (b._a_def || 0) + (Number.isFinite(slotDefBonus) ? slotDefBonus : 0);
+      }
+
       if(!it) continue;
+
       if(String(k).startsWith("orb")){
         const target = orbKind(it.name), value = orbValue(it, target);
         if(target && value) b[target] += value;
         continue;
       }
-      // รวม A.Atk / A.Def แยกจากค่าสเตตัสพื้นฐานก่อน
-      // เพื่อให้ค่าจากช่องกรอกและค่าที่มากับไอเทมถูกนำไปคำนวณแน่นอน
-      const slotAtkBonus = Number(additions[k]?.a ?? 0);
-      const slotDefBonus = Number(additions[k]?.d ?? 0);
-      const itemAtkBonus = n(it.a_atk);
-      const itemDefBonus = n(it.a_def);
 
-      // เก็บยอดโบนัสแยกไว้ แล้วค่อยกระจายเข้าทุกค่าสถานะในกลุ่ม
-      b._a_atk = (b._a_atk || 0) + (Number.isFinite(slotAtkBonus) ? slotAtkBonus : 0) + itemAtkBonus;
-      b._a_def = (b._a_def || 0) + (Number.isFinite(slotDefBonus) ? slotDefBonus : 0) + itemDefBonus;
+      // โบนัส A.Atk / A.Def ที่ติดมากับไอเทม
+      b._a_atk = (b._a_atk || 0) + n(it.a_atk);
+      b._a_def = (b._a_def || 0) + n(it.a_def);
 
       b.hit_atk += n(it.hit_atk); b.grip_atk += n(it.grip_atk); b.team_atk += n(it.team_atk);
       b.double_atk += n(it.double_atk); b.special_atk += n(it.special_atk);
@@ -689,17 +701,17 @@ function handleSlotInput(e){
 
   const target = t.dataset.group === "normal" ? normalExtra : extra;
   const raw = String(t.value ?? "").trim();
-  const parsed = raw === "" ? 0 : Number(raw);
+  // ช่องว่างระหว่างกำลังพิมพ์ให้ถือเป็น 0; รองรับเลขติดลบได้ทันที
+  const parsed = raw === "" || raw === "-" ? 0 : Number(raw);
   (target[t.dataset.k] = target[t.dataset.k] || {})[t.dataset.f] =
     raw === "" ? "" : (Number.isFinite(parsed) ? parsed : 0);
 
   persistState();
-  renderPanel();
+  renderPanel(); // คำนวณและแสดงผลทันทีขณะพิมพ์ ไม่รอ blur/ยืนยัน
 }
 ["normalRows","rows"].forEach(id => {
   const root = $("#"+id);
   root.addEventListener("input", handleSlotInput);
-  root.addEventListener("change", handleSlotInput);
 });
 // แก้ค่าพื้นฐาน
 $("#panel").addEventListener("change", e => {
