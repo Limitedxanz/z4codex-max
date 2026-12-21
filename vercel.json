@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/favicon-*.png",
+      "source": "/favicon-:filename.png",
       "headers": [
         {
           "key": "Cache-Control",
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/android-chrome-*.png",
+      "source": "/android-chrome-:filename.png",
       "headers": [
         {
           "key": "Cache-Control",
@@ -47,6 +47,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/feedback/general",
+      "destination": "/api/feedback/general"
+    },
     {
       "source": "/feedback/:type",
       "destination": "/api/feedback/:type"
