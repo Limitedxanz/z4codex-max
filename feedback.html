@@ -279,13 +279,24 @@ body{
         <label for="itemName">ชื่อไอเทม <span style="color:#f5a000">*</span></label>
         <input id="itemName" name="item_name" type="text" placeholder="ระบุชื่อไอเทมที่ต้องการเพิ่ม">
       </div>
-
-      <div class="feedback-field full" id="itemCategoryField" hidden>
-        <label for="itemCategory">ประเภทไอเทม <span style="color:#f5a000">*</span></label>
+      <div class="feedback-field" id="itemCategoryField" hidden>
+        <label for="itemCategory">Category <span style="color:#f5a000">*</span></label>
         <select id="itemCategory" name="category">
-          <option value="" selected disabled>เลือกประเภทไอเทม</option>
+          <option value="" selected disabled>เลือก Category</option>
           <option value="Normal">Normal</option>
           <option value="DE">DE</option>
+          <option value="Set">Set</option>
+        </select>
+      </div>
+      <div class="feedback-field" id="itemPartField" hidden>
+        <label for="itemPart">Item Part <span style="color:#f5a000">*</span></label>
+        <select id="itemPart" name="item_part">
+          <option value="" selected disabled>เลือกตำแหน่งไอเทม</option>
+          <option value="hair">Hair</option><option value="face">Face</option>
+          <option value="top">Top</option><option value="gloves">Gloves</option>
+          <option value="pants">Pants</option><option value="shoes">Shoes</option>
+          <option value="accs">Accs</option><option value="back">Back</option>
+          <option value="ring">Ring</option>
         </select>
       </div>
 
@@ -383,11 +394,11 @@ const modeFeedback = document.getElementById("modeFeedback");
 const modeAddItem = document.getElementById("modeAddItem");
 const feedbackTypeField = document.getElementById("feedbackTypeField");
 const itemNameField = document.getElementById("itemNameField");
-const itemCategoryField = document.getElementById("itemCategoryField");
-const itemCategoryInput = document.getElementById("itemCategory");
 const itemStatsField = document.getElementById("itemStatsField");
 const imageUploadField = document.getElementById("imageUploadField");
 const itemNameInput = document.getElementById("itemName");
+const itemCategoryField = document.getElementById("itemCategoryField");
+const itemPartField = document.getElementById("itemPartField");
 const imageInput = document.getElementById("itemImages");
 const messageInput = document.getElementById("feedbackMessage");
 const messageLabel = document.getElementById("messageLabel");
@@ -463,12 +474,14 @@ function updateMode() {
   feedbackTypeField.hidden = addItem;
   itemNameField.hidden = !addItem;
   itemCategoryField.hidden = !addItem;
+  itemPartField.hidden = !addItem;
   itemStatsField.hidden = !addItem;
   imageUploadField.hidden = !addItem;
 
   document.getElementById("feedbackType").required = !addItem;
   itemNameInput.required = addItem;
-  itemCategoryInput.required = addItem;
+  document.getElementById("itemCategory").required = addItem;
+  document.getElementById("itemPart").required = addItem;
   imageInput.required = addItem;
 
   messageLabel.textContent = addItem ? "รายละเอียดไอเทม / ข้อมูลเพิ่มเติม" : "รายละเอียดความคิดเห็น";
@@ -590,7 +603,8 @@ form.addEventListener("submit", async (event) => {
       email: document.getElementById("feedbackEmail").value.trim() || null,
       feedback_type: addItem ? null : document.getElementById("feedbackType").value,
       item_name: addItem ? itemNameInput.value.trim() : null,
-      category: addItem ? itemCategoryInput.value : null,
+      category: addItem ? document.getElementById("itemCategory").value : null,
+      item_part: addItem ? document.getElementById("itemPart").value : null,
       message: messageInput.value.trim(),
       image_paths: uploadedPaths,
       hit_atk: Number(document.getElementById("statHitAtk").value || 0),
@@ -613,7 +627,6 @@ form.addEventListener("submit", async (event) => {
     if (error) throw error;
 
     form.reset();
-    itemCategoryInput.value = "";
     abilityInputs.forEach(input => { input.value = "0"; });
     imagePreview.innerHTML = "";
     modeFeedback.checked = false;
