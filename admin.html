@@ -104,8 +104,8 @@ function cardHtml(x){
   const stats=isItem?'<div class="item-stats">'+statFields.map(([label,key])=>`<div class="stat-cell"><span>${label}</span><b>${escapeHtml(Number((key==="d_cri" ? (x.d_cri ?? x.cri_dmg) : x[key]) ?? 0).toLocaleString("en-US"))}</b></div>`).join("")+'</div>':'';
   const imgs=(x._imageUrls||[]).map((url,i)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="ภาพไอเทม ${i+1}" loading="lazy"></a>`).join("");
   const date=x.created_at?new Date(x.created_at).toLocaleString("th-TH"):"ไม่ระบุวันที่";
-  const categoryOptions=[['Normal','Normal Slot'],['DE','DE Slot'],['Title','Title'],['Set','Set']].map(([v,l])=>`<option value="${v}" ${x.category===v?'selected':''}>${l}</option>`).join('');
-  const partValues=['hair','face','top','gloves','pants','shoes','accs','back','ring','orb'];
+  const categoryOptions=[['Normal','Normal Slot'],['DE','DE Slot'],['Orb','Orb'],['Title','Title'],['Set','Set']].map(([v,l])=>`<option value="${v}" ${x.category===v?'selected':''}>${l}</option>`).join('');
+  const partValues=['hair','face','top','gloves','pants','shoes','accs','back','ring'];
   const partPrefix=x.category==='Normal'?'nm_':x.category==='DE'?'de_':'';
   const partOptions=partValues.map(v=>{const value=partPrefix+v;return `<option value="${value}" ${x.item_part===value?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`;}).join('');
   const partRequired=['Normal','DE'].includes(x.category);

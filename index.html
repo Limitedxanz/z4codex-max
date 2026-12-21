@@ -358,6 +358,7 @@ const supabaseItemsClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_
 const itemCategoryForSlot = (slot, groupName) => {
   if (slot.k === "nickname") return "Title";
   if (slot.k === "normalSet") return "Set";
+  if (slot.orb || /^orb\\d+$/.test(slot.k)) return "Orb";
   return groupName === "normal" ? "Normal" : "DE";
 };
 
@@ -370,6 +371,8 @@ async function loadTab(tab, category = "DE", itemPart = null) {
     .eq("status", "published")
     .eq("category", category);
   if (["Normal","DE"].includes(category) && itemPart) query = query.eq("item_part", (category === "Normal" ? "nm_" : "de_") + itemPart);
+  // Orb is a shared catalog: both nm_orb and de_orb read Category = Orb.
+  if (category === "Orb") query = query.eq("item_part", "orb");
   const { data, error } = await query.order("sort_order", { foreignTable: "item_images", ascending: true });
   if (error) throw new Error(error.message);
   const rows = (data || []).map(item => {
