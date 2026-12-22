@@ -17,14 +17,14 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 
 .sheet-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
 .sheet-scroll{width:100%;overflow:auto;border:1px solid #393939;border-radius:9px;background:#0b0b0b;max-height:65vh}
-.add-sheet{border-collapse:separate;border-spacing:0;min-width:2350px;width:100%;font-size:11px;white-space:nowrap}
+.add-sheet{border-collapse:separate;border-spacing:0;min-width:2700px;width:100%;font-size:11px;white-space:nowrap}
 .add-sheet th{position:sticky;top:0;z-index:2;background:#282014;color:#ffd04b;padding:9px 8px;text-align:left;border-right:1px solid #51401f;border-bottom:1px solid #51401f}
 .add-sheet td{padding:5px;border-right:1px solid #292929;border-bottom:1px solid #292929;vertical-align:middle}
 .add-sheet tbody tr:nth-child(even){background:#121212}
 .add-sheet tbody tr:hover{background:#1b1914}
 .add-sheet input,.add-sheet select{min-width:86px;width:100%;padding:7px 8px;border-radius:5px;font-size:11px}
 .add-sheet .sheet-name{min-width:190px}
-.add-sheet .sheet-part{min-width:120px}
+.add-sheet .sheet-part{min-width:150px}.add-sheet .sheet-slot{min-width:150px}
 .add-sheet .sheet-ability{min-width:150px}
 .add-sheet .sheet-file{min-width:190px;max-width:210px}
 .add-sheet .sheet-stat{min-width:76px}
@@ -71,7 +71,7 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
         <div class="sheet-scroll">
           <table class="add-sheet">
             <thead><tr>
-              <th>ID</th><th>ชื่อไอเทม *</th><th>Category *</th><th>Item Part</th><th>Upload Image *</th><th>Level</th><th>Ability</th>
+              <th>ID</th><th>ชื่อไอเทม *</th><th>Normal Slot</th><th>DE Slot</th><th>Orb / Title / Set</th><th>Upload Image *</th><th>Level</th><th>Ability</th>
               <th>Hit Atk</th><th>Grip Atk</th><th>Team Atk</th><th>Double Atk</th><th>Special Atk</th>
               <th>Hit Def</th><th>Grip Def</th><th>Team Def</th><th>Double Def</th><th>Special Def</th>
               <th>HP</th><th>SP</th><th>Cri</th><th>Cri Dmg</th><th>A.Atk</th><th>A.Def</th><th>Action</th>
@@ -293,15 +293,20 @@ function addSheetRow(){
   if(!body)return;
   addSheetRowNo++;
   const id=addSheetRowNo;
-  const categoryOptions=["Normal","DE","Orb","Title","Set"].map(v=>`<option value="${v}">${v==="Normal"?"Normal Slot":v==="DE"?"DE Slot":v}</option>`).join("");
+  const normalParts=[["nm_hair","Hair"],["nm_face","Face"],["nm_top","Top"],["nm_gloves","Gloves"],["nm_pants","Pants"],["nm_shoes","Shoes"],["nm_accs","Accessories"],["nm_back","Back"],["nm_ring","Ring"]];
+  const deParts=[["de_hair","Hair"],["de_face","Face"],["de_top","Top"],["de_gloves","Gloves"],["de_pants","Pants"],["de_shoes","Shoes"],["de_accs","Accessories"],["de_back","Back"],["de_ring","Ring"]];
+  const optionList=(items)=>'<option value="">เลือก...</option>'+items.map(([v,label])=>`<option value="${v}">${label}</option>`).join("");
+  const normalOptions=optionList(normalParts), deOptions=optionList(deParts);
+  const specialOptions='<option value="">เลือก...</option><option value="Orb">Orb</option><option value="Title">Title</option><option value="Set">Set</option>';
   const levelOptions='<option value="">-</option>'+NEW_ITEM_LEVELS.map(v=>`<option value="${v}">${v}</option>`).join("");
   const statCells=EDIT_STATS.map(key=>`<td><input class="sheet-stat" type="number" min="0" step="${["cri","cri_dmg"].includes(key)?"any":"1"}" data-sheet-stat="${key}" value="0" aria-label="${STAT_LABELS[key]}"></td>`).join("");
   const tr=document.createElement("tr");
   tr.dataset.sheetRow=String(id);
   tr.innerHTML=`<td class="sheet-id">${id}</td>
     <td><input class="sheet-name" data-sheet-name maxlength="200" placeholder="ชื่อไอเทม"></td>
-    <td><select data-sheet-category>${categoryOptions}</select></td>
-    <td><input class="sheet-part" data-sheet-part list="sheetPartOptions" placeholder="เช่น nm_hair"></td>
+    <td><select class="sheet-slot" data-sheet-normal>${normalOptions}</select></td>
+    <td><select class="sheet-slot" data-sheet-de>${deOptions}</select></td>
+    <td><select class="sheet-slot" data-sheet-special>${specialOptions}</select></td>
     <td><input class="sheet-file" data-sheet-file type="file" accept="image/png,image/jpeg,image/webp,image/gif"></td>
     <td><select data-sheet-level>${levelOptions}</select></td>
     <td><input class="sheet-ability" data-sheet-ability placeholder="Ability / รายละเอียด"></td>
@@ -310,19 +315,15 @@ function addSheetRow(){
   body.appendChild(tr);
 }
 function buildNewItemForm(){
-  const datalist=document.createElement("datalist");
-  datalist.id="sheetPartOptions";
-  datalist.innerHTML=PUBLISHED_PARTS.map(v=>`<option value="${escapeHtml(v)}"></option>`).join("");
-  if(!$("#sheetPartOptions"))document.body.appendChild(datalist);
   const body=$("#addSheetBody");
-  if(body && !body.children.length){addSheetRowNo=0;for(let i=0;i<5;i++)addSheetRow();}
+  if(body && !body.children.length){addSheetRowNo=0;for(let i=0;i<10;i++)addSheetRow();}
 }
 function resetSheetRows(){
   const body=$("#addSheetBody");
   if(!body)return;
   body.innerHTML="";
   addSheetRowNo=0;
-  for(let i=0;i<5;i++)addSheetRow();
+  for(let i=0;i<10;i++)addSheetRow();
 }
 $("#openAddItem")?.addEventListener("click",()=>{
   if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
@@ -332,8 +333,24 @@ $("#openAddItem")?.addEventListener("click",()=>{
 $("#closeAddItem")?.addEventListener("click",()=>$("#addItemPanel").classList.add("hidden"));
 $("#addSheetRow")?.addEventListener("click",addSheetRow);
 $("#resetSheetRows")?.addEventListener("click",()=>{
-  if(confirm("ล้างตารางและเริ่มกรอกใหม่ 5 แถว?"))resetSheetRows();
+  if(confirm("ล้างตารางและเริ่มกรอกใหม่ 10 แถว?"))resetSheetRows();
 });
+
+$("#addSheetBody")?.addEventListener("change",e=>{
+  const row=e.target.closest("tr[data-sheet-row]");
+  if(!row)return;
+  if(e.target.matches("[data-sheet-normal]") && e.target.value){
+    row.querySelector("[data-sheet-de]").value="";
+    row.querySelector("[data-sheet-special]").value="";
+  }else if(e.target.matches("[data-sheet-de]") && e.target.value){
+    row.querySelector("[data-sheet-normal]").value="";
+    row.querySelector("[data-sheet-special]").value="";
+  }else if(e.target.matches("[data-sheet-special]") && e.target.value){
+    row.querySelector("[data-sheet-normal]").value="";
+    row.querySelector("[data-sheet-de]").value="";
+  }
+});
+
 $("#addSheetBody")?.addEventListener("click",async e=>{
   const row=e.target.closest("tr[data-sheet-row]");
   if(!row)return;
@@ -344,8 +361,13 @@ $("#addSheetBody")?.addEventListener("click",async e=>{
   if(!e.target.closest("[data-sheet-publish]"))return;
   if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
   const name=row.querySelector("[data-sheet-name]").value.trim();
-  const category=row.querySelector("[data-sheet-category]").value;
-  const itemPart=row.querySelector("[data-sheet-part]").value.trim()||null;
+  const normalPart=row.querySelector("[data-sheet-normal]").value;
+  const dePart=row.querySelector("[data-sheet-de]").value;
+  const specialCategory=row.querySelector("[data-sheet-special]").value;
+  const selectedCount=[normalPart,dePart,specialCategory].filter(Boolean).length;
+  if(selectedCount!==1){alert("กรุณาเลือก Item Part จาก Dropdown เพียง 1 ช่อง");return;}
+  const category=normalPart?"Normal":dePart?"DE":specialCategory;
+  const itemPart=normalPart||dePart||(specialCategory?specialCategory.toLowerCase():null);
   const level=row.querySelector("[data-sheet-level]").value||null;
   const ability=row.querySelector("[data-sheet-ability]").value.trim();
   const file=row.querySelector("[data-sheet-file]").files?.[0];
