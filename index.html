@@ -382,7 +382,7 @@ async function loadTab(tab, category = "DE", itemPart = null) {
     .eq("category", category);
   if (["Normal","DE"].includes(category) && itemPart) query = query.eq("item_part", (category === "Normal" ? "nm_" : "de_") + itemPart);
   // Orb is a shared catalog: both nm_orb and de_orb read Category = Orb.
-  if (category === "Orb") query = query.eq("item_part", "orb");
+  if (category === "Orb") query = query.or("item_part.is.null,item_part.eq.orb");
   const { data, error } = await query.order("sort_order", { ascending: true, nullsFirst: false })
     .order("sort_order", { foreignTable: "item_images", ascending: true });
   if (error) throw new Error(error.message);
