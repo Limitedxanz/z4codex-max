@@ -45,6 +45,8 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 .pub-name{font-weight:700;min-width:160px}
 .pub-sub{font-size:10px;color:#888;margin-top:2px}
 .pub-order{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.pub-order-input{width:64px;min-width:54px;padding:5px 6px;border:1px solid #66501f;border-radius:5px;background:#090909;color:#ffd36b;text-align:center;font-size:12px;font-weight:700}
+.pub-order-input:disabled{opacity:.55;cursor:not-allowed}
 .pub-order button,.pub-edit-toggle{border:1px solid #51401f;background:#211b10;color:#ffd36b;border-radius:5px;padding:4px 7px;font-size:11px;cursor:pointer}
 .pub-order button:disabled{opacity:.28;cursor:not-allowed}
 .pub-details-row td{background:#100e0a;padding:9px}
@@ -265,12 +267,12 @@ function renderPublishedItems(){
       <td>${thumbHtml}</td>
       <td><div class="pub-name">${escapeHtml(item.name||"ไม่ระบุชื่อไอเทม")}</div><div class="pub-sub">${escapeHtml(item.id)}</div></td>
       <td>${escapeHtml(item.category||"-")}</td><td>${escapeHtml(item.item_part||"-")}</td><td>${escapeHtml(item.level||"-")}</td>
-      <td><div class="pub-order"><button type="button" data-sort-move="up" data-sort-id="${item.id}" ${!canManagePublished()||globalIndex===0?"disabled":""}>↑</button><button type="button" data-sort-move="down" data-sort-id="${item.id}" ${!canManagePublished()||globalIndex===publishedItems.length-1?"disabled":""}>↓</button></div></td>
+      <td><div class="pub-order"><input class="pub-order-input" type="number" min="1" max="${publishedItems.length}" step="1" inputmode="numeric" aria-label="ลำดับไอเทม ${escapeHtml(item.name||"")}" data-sort-position="${item.id}" value="${globalIndex+1}" ${canManagePublished()?"":"disabled"}></div></td>
       <td><button type="button" class="pub-edit-toggle" data-pub-toggle="${item.id}">แก้ไข</button></td>
     </tr>
     <tr class="pub-details-row" data-pub-details="${item.id}" hidden><td colspan="8"><details class="pub-details" open><summary>รายละเอียดและแก้ไข: ${escapeHtml(item.name||"")}</summary>${thumbHtml?`<div class="manager-images">${item._images.map(im=>`<img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy">`).join("")}</div>`:""}${editor}</details></td></tr>`;
   }).join("");
-  host.innerHTML=`<div class="published-table-wrap"><table class="published-table"><thead><tr><th></th><th>รูป</th><th>ชื่อไอเทม / ID</th><th>Category</th><th>Item Part</th><th>Level</th><th>จัดลำดับ</th><th>จัดการ</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
+  host.innerHTML=`<div class="published-table-wrap"><table class="published-table"><thead><tr><th></th><th>รูป</th><th>ชื่อไอเทม / ID</th><th>Category</th><th>Item Part</th><th>Level</th><th>ลำดับ (กรอกตัวเลข)</th><th>จัดการ</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
   host.querySelectorAll("[data-pub-toggle]").forEach(btn=>btn.addEventListener("click",()=>{
     const row=host.querySelector(`[data-pub-details="${btn.dataset.pubToggle}"]`);
     if(row)row.hidden=!row.hidden;
@@ -307,6 +309,30 @@ async function savePublishedOrder(){
 }
 $("#savePublishedOrder")?.addEventListener("click",savePublishedOrder);
 
+// Owner/Admin can type an exact position. The remaining items shift automatically.
+$("#publishedQueue")?.addEventListener("change",e=>{
+  const input=e.target.closest("[data-sort-position]");
+  if(!input||!canManagePublished())return;
+  const itemId=input.dataset.sortPosition;
+  const from=publishedItems.findIndex(x=>x.id===itemId);
+  if(from<0)return;
+  const raw=Number(input.value);
+  if(!Number.isInteger(raw)||raw<1||raw>publishedItems.length){
+    alert(`กรุณากรอกลำดับตั้งแต่ 1 ถึง ${publishedItems.length}`);
+    renderPublishedItems();
+    return;
+  }
+  const to=raw-1;
+  if(from!==to){
+    const [moved]=publishedItems.splice(from,1);
+    publishedItems.splice(to,0,moved);
+    markPublishedOrderDirty();
+    renderPublishedItems();
+  }else{
+    input.value=String(from+1);
+  }
+});
+
 $("#publishedQueue")?.addEventListener("dragstart",e=>{
   const row=e.target.closest("[data-sort-row]");
   if(!row||!canManagePublished())return;
@@ -338,15 +364,6 @@ $("#publishedQueue")?.addEventListener("dragend",()=>{
 });
 
 $("#publishedQueue")?.addEventListener("click",async e=>{
-  const sortMove=e.target.closest("[data-sort-move]");
-  if(sortMove){
-    if(!canManagePublished())return;
-    const from=publishedItems.findIndex(x=>x.id===sortMove.dataset.sortId);
-    const to=sortMove.dataset.sortMove==="up"?from-1:from+1;
-    if(from<0||to<0||to>=publishedItems.length)return;
-    [publishedItems[from],publishedItems[to]]=[publishedItems[to],publishedItems[from]];
-    markPublishedOrderDirty();renderPublishedItems();return;
-  }
   const move=e.target.closest("[data-pub-move]");
   if(move){
     const item=publishedItems.find(x=>x.id===move.dataset.id);if(!item||!canManagePublished())return;
