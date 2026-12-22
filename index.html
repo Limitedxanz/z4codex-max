@@ -381,10 +381,10 @@ async function loadTab(tab, category = "DE", itemPart = null) {
     .eq("status", "published")
     .eq("category", category);
   if (["Normal","DE"].includes(category) && itemPart) query = query.eq("item_part", (category === "Normal" ? "nm_" : "de_") + itemPart);
-  // Orb เป็นฐานข้อมูลกลาง: ใช้ category = "Orb" เท่านั้น
-  // ไม่กรอง item_part เพราะ Orb ใหม่บันทึก item_part เป็น NULL
-  // ทั้ง Normal Slot และ DE Slot จึงอ่านรายการ Orb ชุดเดียวกันได้
-  const { data, error } = await query.order("sort_order", { foreignTable: "item_images", ascending: true });
+  // Orb is a shared catalog: both nm_orb and de_orb read Category = Orb.
+  if (category === "Orb") query = query.eq("item_part", "orb");
+  const { data, error } = await query.order("sort_order", { ascending: true, nullsFirst: false })
+    .order("sort_order", { foreignTable: "item_images", ascending: true });
   if (error) throw new Error(error.message);
   const rows = (data || []).map(item => {
     const stats = Array.isArray(item.item_stats) ? (item.item_stats[0] || {}) : (item.item_stats || {});

@@ -33,6 +33,34 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 .add-sheet .btn{padding:7px 9px;font-size:11px}
 @media(max-width:700px){.sheet-scroll{max-height:70vh}.sheet-toolbar{align-items:flex-start}}
 
+
+/* Compact spreadsheet-like Published Item Manager */
+.published-table-wrap{overflow:auto;border:1px solid #383838;border-radius:10px;background:#0b0b0b;margin-top:12px}
+.published-table{width:100%;border-collapse:separate;border-spacing:0;min-width:760px;font-size:12px}
+.published-table th{position:sticky;top:0;background:#211b10;color:#f5c34e;text-align:left;padding:8px 9px;border-bottom:1px solid #5b451b;white-space:nowrap}
+.published-table td{padding:5px 8px;border-bottom:1px solid #252525;vertical-align:middle}
+.published-table tr:last-child td{border-bottom:0}
+.published-table tbody tr.pub-row:hover{background:#18140d}
+.pub-thumb{width:42px;height:42px;object-fit:contain;background:#050505;border:1px solid #775711;border-radius:5px;display:block}
+.pub-name{font-weight:700;min-width:160px}
+.pub-sub{font-size:10px;color:#888;margin-top:2px}
+.pub-order{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.pub-order button,.pub-edit-toggle{border:1px solid #51401f;background:#211b10;color:#ffd36b;border-radius:5px;padding:4px 7px;font-size:11px;cursor:pointer}
+.pub-order button:disabled{opacity:.28;cursor:not-allowed}
+.pub-details-row td{background:#100e0a;padding:9px}
+.pub-details{border:1px solid #51401f;border-radius:8px;padding:10px;background:#15120c}
+.pub-details summary{cursor:pointer;color:#ffd36b;font-weight:700;font-size:12px}
+.pub-details .edit-panel{margin-top:8px;padding:10px}
+.pub-details .manager-images img{width:48px;height:48px}
+.pub-details .edit-image img{width:48px;height:48px;object-fit:contain}
+.pub-details .edit-grid{gap:5px}
+.pub-details .edit-grid input,.pub-details .classification-editor input,.pub-details .classification-editor select{padding:6px 7px;font-size:11px}
+.pub-sortbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pub-drag-handle{cursor:grab;color:#aaa;font-size:16px;user-select:none}
+.pub-row.dragging{opacity:.35}
+.pub-row.drag-over{outline:1px dashed #f5a000;outline-offset:-2px}
+@media(max-width:760px){.published-table{min-width:700px}.pub-details .edit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -88,6 +116,11 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
         <select id="publishedLevel"><option value="all">ทุก Level</option><option>Medium</option><option>High</option><option>Unique</option><option>Rare</option><option>Legend</option><option>Ultimate</option><option>Mystic</option></select>
       </div>
       <div id="publishedCount" class="meta">กำลังโหลดรายการ...</div>
+      <div class="pub-sortbar" id="publishedSortBar">
+        <span class="meta">จัดเรียงลำดับ: ลากแถวเพื่อเปลี่ยนตำแหน่ง หรือใช้ปุ่ม ↑ ↓ · บันทึกลง Supabase</span>
+        <button type="button" class="btn small" id="savePublishedOrder" disabled>บันทึกลำดับ</button>
+        <span class="meta" id="publishedSortStatus"></span>
+      </div>
       <div id="publishedQueue" class="queue" style="margin-top:12px"><div class="loading">กำลังโหลด Published Items...</div></div>
       <div class="notice">การบันทึกและลบใช้ SQL RPC ที่ตรวจสอบสิทธิ์ Owner/Admin ภายในฐานข้อมูลทุกครั้ง การลบไอเทมจะลบข้อมูลที่เชื่อมโยงตาม Foreign Key และพยายามลบไฟล์รูปใน Storage หลังลบข้อมูลสำเร็จ</div>
     </section>
@@ -133,9 +166,9 @@ async function loadPublishedItems(){
   // Read the parent rows first. Fetch child tables separately to avoid
   // PostgREST embedded-relationship ambiguity and preserve useful diagnostics.
   const {data:items,error:itemError,count}=await db.from("items")
-    .select("id,name,category,item_part,level,status,created_at",{count:"exact"})
+    .select("id,name,category,item_part,level,status,created_at,sort_order",{count:"exact"})
     .eq("status","published")
-    .order("name",{ascending:true})
+    .order("sort_order",{ascending:true,nullsFirst:false}).order("name",{ascending:true})
     .limit(1000);
 
   if(itemError){
@@ -210,9 +243,11 @@ function renderPublishedItems(){
   const part=$("#publishedPart")?.value||"all";
   const level=$("#publishedLevel")?.value||"all";
   const rows=publishedItems.filter(x=>(category==="all"||x.category===category)&&(part==="all"||x.item_part===part)&&(level==="all"||x.level===level)&&(!q||[x.name,x.category,x.item_part,x.level,x.id].join(" ").toLowerCase().includes(q)));
-  $("#publishedCount").textContent=`แสดง ${rows.length.toLocaleString("th-TH")} จาก ${publishedItems.length.toLocaleString("th-TH")} รายการ · ${canManagePublished()?"สิทธิ์แก้ไข: Owner/Admin":"สิทธิ์ดูอย่างเดียว"}`;
+  $("#publishedCount").textContent=`แสดง ${rows.length.toLocaleString("th-TH")} จาก ${publishedItems.length.toLocaleString("th-TH")} รายการ · ${canManagePublished()?"สิทธิ์แก้ไข/จัดเรียง: Owner/Admin":"สิทธิ์ดูอย่างเดียว"}`;
+  const saveOrder=$("#savePublishedOrder");
+  if(saveOrder)saveOrder.hidden=!canManagePublished();
   if(!rows.length){host.innerHTML='<div class="empty">ไม่พบ Published Item ตามเงื่อนไขค้นหา/ตัวกรองที่เลือก</div>';return;}
-  host.innerHTML=rows.map(item=>{
+  const tableRows=rows.map(item=>{
     const stats=item._stats||{};
     const statInputs=EDIT_STATS.map(key=>{
       const value=key==="cri_dmg"?(stats.cri_dmg??stats.d_cri??0):(stats[key]??0);
@@ -222,15 +257,96 @@ function renderPublishedItems(){
     const levelOptions='<option value="">ไม่กำหนด Level</option>'+PUBLISHED_LEVELS.map(v=>`<option value="${v}" ${item.level===v?"selected":""}>${v}</option>`).join("");
     const imageHtml=item._images.map((im,i)=>`<div class="edit-image"><a href="${escapeHtml(im.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy"></a>${im.isPrimary?'<span class="badge approved" style="position:absolute;left:3px;top:3px">รูปหลัก</span>':''}${canManagePublished()?`<div class="manager-image-actions"><button type="button" data-pub-move="up" data-id="${item.id}" data-index="${i}" ${i===0?'disabled':''}>↑</button><button type="button" data-pub-move="down" data-id="${item.id}" data-index="${i}" ${i===item._images.length-1?'disabled':''}>↓</button><button type="button" data-pub-remove="${item.id}" data-index="${i}">ลบ</button></div>`:""}</div>`).join("");
     const editor=canManagePublished()?`<div class="edit-panel"><strong>แก้ไขข้อมูล Published Item</strong><div class="classification-editor"><label>ชื่อไอเทม<input data-pub-name="${item.id}" maxlength="200" value="${escapeHtml(item.name||"")}"></label><label>Category<select data-pub-category="${item.id}">${categoryOptions}</select></label><label>Item Part<input data-pub-part="${item.id}" list="publishedPartOptions" value="${escapeHtml(item.item_part||"")}" placeholder="เช่น nm_gloves / de_gloves / orb"></label><label>Level<select class="level-select" data-pub-level="${item.id}">${levelOptions}</select></label></div><datalist id="publishedPartOptions">${PUBLISHED_PARTS.map(v=>`<option value="${v}"></option>`).join("")}</datalist><div class="edit-grid" style="margin-top:10px">${statInputs}</div><div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-pub-files="${item.id}"></label><span class="meta">ไม่เกิน 5 MB ต่อไฟล์ · ลำดับแรกเป็นรูปหลัก</span></div><div class="edit-images" data-pub-image-list="${item.id}">${imageHtml||'<span class="meta">ยังไม่มีรูปภาพ</span>'}</div><div class="manager-actions"><button type="button" class="btn small" data-pub-save="${item.id}">บันทึกการแก้ไข</button><button type="button" class="btn danger small" data-pub-delete="${item.id}">ลบ Published Item</button></div></div>`:`<div class="published-readonly">บัญชีนี้มีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถแก้ไข Published Item ได้</div>`;
-    const summary=item._images.map(im=>`<img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy">`).join("");
-    return `<article class="manager-card" data-pub-card="${item.id}"><h3>${escapeHtml(item.name||"ไม่ระบุชื่อไอเทม")}</h3><div class="manager-meta">${escapeHtml(item.category||"ไม่ระบุ Category")} · ${escapeHtml(item.item_part||"-")} · ${escapeHtml(item.level||"-")} · ID: ${escapeHtml(item.id)}</div>${summary?`<div class="manager-images">${summary}</div>`:""}${editor}</article>`;
+    const thumb=item._images.find(x=>x.isPrimary)||item._images[0];
+    const thumbHtml=thumb?`<img class="pub-thumb" src="${escapeHtml(thumb.url)}" alt="${escapeHtml(item.name)}" loading="lazy">`:'<div class="pub-thumb"></div>';
+    const globalIndex=publishedItems.findIndex(x=>x.id===item.id);
+    return `<tr class="pub-row" data-sort-row="${item.id}" draggable="${canManagePublished()?"true":"false"}">
+      <td><span class="pub-drag-handle" title="ลากเพื่อจัดเรียง">⠿</span></td>
+      <td>${thumbHtml}</td>
+      <td><div class="pub-name">${escapeHtml(item.name||"ไม่ระบุชื่อไอเทม")}</div><div class="pub-sub">${escapeHtml(item.id)}</div></td>
+      <td>${escapeHtml(item.category||"-")}</td><td>${escapeHtml(item.item_part||"-")}</td><td>${escapeHtml(item.level||"-")}</td>
+      <td><div class="pub-order"><button type="button" data-sort-move="up" data-sort-id="${item.id}" ${!canManagePublished()||globalIndex===0?"disabled":""}>↑</button><button type="button" data-sort-move="down" data-sort-id="${item.id}" ${!canManagePublished()||globalIndex===publishedItems.length-1?"disabled":""}>↓</button></div></td>
+      <td><button type="button" class="pub-edit-toggle" data-pub-toggle="${item.id}">แก้ไข</button></td>
+    </tr>
+    <tr class="pub-details-row" data-pub-details="${item.id}" hidden><td colspan="8"><details class="pub-details" open><summary>รายละเอียดและแก้ไข: ${escapeHtml(item.name||"")}</summary>${thumbHtml?`<div class="manager-images">${item._images.map(im=>`<img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy">`).join("")}</div>`:""}${editor}</details></td></tr>`;
   }).join("");
+  host.innerHTML=`<div class="published-table-wrap"><table class="published-table"><thead><tr><th></th><th>รูป</th><th>ชื่อไอเทม / ID</th><th>Category</th><th>Item Part</th><th>Level</th><th>จัดลำดับ</th><th>จัดการ</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
+  host.querySelectorAll("[data-pub-toggle]").forEach(btn=>btn.addEventListener("click",()=>{
+    const row=host.querySelector(`[data-pub-details="${btn.dataset.pubToggle}"]`);
+    if(row)row.hidden=!row.hidden;
+  }));
 }
 $("#refreshPublished")?.addEventListener("click",loadPublishedItems);
 $("#publishedSearch")?.addEventListener("input",renderPublishedItems);
 ["#publishedCategory","#publishedPart","#publishedLevel"].forEach(sel=>$(sel)?.addEventListener("change",renderPublishedItems));
 $("#togglePublished")?.addEventListener("click",()=>{const host=$("#publishedQueue"),tools=$("#publishedSearch").parentElement;const hidden=host.classList.toggle("hidden");tools.classList.toggle("hidden",hidden);$("#publishedCount").classList.toggle("hidden",hidden);$("#togglePublished").textContent=hidden?"แสดงรายการ":"ซ่อนรายการ";});
+let publishedOrderDirty=false;
+let draggedPublishedId=null;
+function markPublishedOrderDirty(){
+  publishedOrderDirty=true;
+  const b=$("#savePublishedOrder");if(b)b.disabled=false;
+  const status=$("#publishedSortStatus");if(status)status.textContent="มีการเปลี่ยนลำดับที่ยังไม่ได้บันทึก";
+}
+async function savePublishedOrder(){
+  if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+  const btn=$("#savePublishedOrder");if(btn)btn.disabled=true;
+  const ids=publishedItems.map(x=>x.id);
+  try{
+    const {error}=await db.rpc("admin_reorder_published_items",{p_item_ids:ids});
+    if(error)throw error;
+    publishedItems.forEach((x,i)=>x.sort_order=i+1);
+    publishedOrderDirty=false;
+    $("#publishedSortStatus").textContent="บันทึกลำดับเรียบร้อยแล้ว";
+    if(btn)btn.disabled=true;
+    renderPublishedItems();
+  }catch(err){
+    if(btn)btn.disabled=false;
+    $("#publishedSortStatus").textContent="บันทึกไม่สำเร็จ";
+    alert("บันทึกลำดับไม่สำเร็จ: "+(err.message||String(err))+"\\nกรุณารัน SQL Migration สำหรับ Item Sort Manager ก่อน");
+  }
+}
+$("#savePublishedOrder")?.addEventListener("click",savePublishedOrder);
+
+$("#publishedQueue")?.addEventListener("dragstart",e=>{
+  const row=e.target.closest("[data-sort-row]");
+  if(!row||!canManagePublished())return;
+  draggedPublishedId=row.dataset.sortRow;
+  row.classList.add("dragging");
+  e.dataTransfer.effectAllowed="move";
+  e.dataTransfer.setData("text/plain",draggedPublishedId);
+});
+$("#publishedQueue")?.addEventListener("dragover",e=>{
+  const row=e.target.closest("[data-sort-row]");
+  if(!row||!draggedPublishedId)return;
+  e.preventDefault();
+  row.classList.add("drag-over");
+});
+$("#publishedQueue")?.addEventListener("dragleave",e=>e.target.closest("[data-sort-row]")?.classList.remove("drag-over"));
+$("#publishedQueue")?.addEventListener("drop",e=>{
+  const target=e.target.closest("[data-sort-row]");
+  if(!target||!draggedPublishedId||!canManagePublished())return;
+  e.preventDefault();
+  const from=publishedItems.findIndex(x=>x.id===draggedPublishedId);
+  const to=publishedItems.findIndex(x=>x.id===target.dataset.sortRow);
+  if(from<0||to<0||from===to)return;
+  const [moved]=publishedItems.splice(from,1);publishedItems.splice(to,0,moved);
+  draggedPublishedId=null;markPublishedOrderDirty();renderPublishedItems();
+});
+$("#publishedQueue")?.addEventListener("dragend",()=>{
+  draggedPublishedId=null;
+  $("#publishedQueue")?.querySelectorAll(".dragging,.drag-over").forEach(x=>x.classList.remove("dragging","drag-over"));
+});
+
 $("#publishedQueue")?.addEventListener("click",async e=>{
+  const sortMove=e.target.closest("[data-sort-move]");
+  if(sortMove){
+    if(!canManagePublished())return;
+    const from=publishedItems.findIndex(x=>x.id===sortMove.dataset.sortId);
+    const to=sortMove.dataset.sortMove==="up"?from-1:from+1;
+    if(from<0||to<0||to>=publishedItems.length)return;
+    [publishedItems[from],publishedItems[to]]=[publishedItems[to],publishedItems[from]];
+    markPublishedOrderDirty();renderPublishedItems();return;
+  }
   const move=e.target.closest("[data-pub-move]");
   if(move){
     const item=publishedItems.find(x=>x.id===move.dataset.id);if(!item||!canManagePublished())return;
