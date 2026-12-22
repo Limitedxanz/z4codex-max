@@ -90,13 +90,14 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
       </div>
       <section class="edit-panel hidden" id="addItemPanel" style="margin:12px 0 18px">
         <div class="topbar">
-          <div><strong>เพิ่มไอเทมแบบตาราง</strong><div class="meta">กรอกหลายรายการได้ในหน้าเดียว แล้วกดเผยแพร่แยกทีละแถว</div></div>
+          <div><strong>เพิ่มไอเทมแบบตาราง</strong><div class="meta">กรอกหลายรายการได้ในหน้าเดียว แล้วกด Publish Item ครั้งเดียวเพื่อเผยแพร่ทุกรายการที่กรอกข้อมูลครบ</div></div>
           <button type="button" class="btn secondary small" id="closeAddItem">ปิด</button>
         </div>
         <div class="sheet-toolbar">
           <button type="button" class="btn secondary small" id="addSheetRow">+ เพิ่มแถว</button>
           <button type="button" class="btn secondary small" id="resetSheetRows">ล้างแถวว่าง</button>
-          <span class="meta">รูปภาพไม่เกิน 5 MB/ไฟล์ · เลือกได้ 1 รูปต่อรายการ · Cri Dmg รองรับทศนิยม</span>
+          <button type="button" class="btn small" id="publishAllSheetRows">Publish Item</button>
+          <span class="meta">รูปภาพไม่เกิน 5 MB/ไฟล์ · เลือกได้ 1 รูปต่อรายการ · Cri Dmg รองรับทศนิยม · แถวว่างจะถูกข้าม</span>
         </div>
         <div class="sheet-scroll">
           <table class="add-sheet">
@@ -459,7 +460,7 @@ function addSheetRow(){
     <td><select data-sheet-level>${levelOptions}</select></td>
     <td><input class="sheet-ability" data-sheet-ability placeholder="Ability / รายละเอียด"></td>
     ${statCells}
-    <td class="sheet-action"><button type="button" class="btn" data-sheet-publish>เผยแพร่</button> <button type="button" class="btn danger" data-sheet-remove title="ลบแถว">×</button></td>`;
+    <td class="sheet-action"><button type="button" class="btn" data-sheet-publish>Publish Item</button> <button type="button" class="btn danger" data-sheet-remove title="ลบแถว">×</button></td>`;
   body.appendChild(tr);
 }
 function buildNewItemForm(){
@@ -499,37 +500,28 @@ $("#addSheetBody")?.addEventListener("change",e=>{
   }
 });
 
-$("#addSheetBody")?.addEventListener("click",async e=>{
-  const row=e.target.closest("tr[data-sheet-row]");
-  if(!row)return;
-  if(e.target.closest("[data-sheet-remove]")){
-    row.remove();
-    return;
-  }
-  if(!e.target.closest("[data-sheet-publish]"))return;
-  if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+async function publishSheetRow(row){
   const name=row.querySelector("[data-sheet-name]").value.trim();
   const normalPart=row.querySelector("[data-sheet-normal]").value;
   const dePart=row.querySelector("[data-sheet-de]").value;
   const specialCategory=row.querySelector("[data-sheet-special]").value;
   const selectedCount=[normalPart,dePart,specialCategory].filter(Boolean).length;
-  if(selectedCount!==1){alert("กรุณาเลือก Item Part จาก Dropdown เพียง 1 ช่อง");return;}
+  if(selectedCount!==1)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: กรุณาเลือก Category/Item Part เพียง 1 ช่อง`);
   const category=normalPart?"Normal":dePart?"DE":specialCategory;
-  const itemPart=normalPart||dePart||(specialCategory?specialCategory.toLowerCase():null);
+  // Orb, Title and Set intentionally store item_part as NULL.
+  const itemPart=normalPart||dePart||null;
   const level=row.querySelector("[data-sheet-level]").value||null;
   const ability=row.querySelector("[data-sheet-ability]").value.trim();
   const file=row.querySelector("[data-sheet-file]").files?.[0];
-  if(!name){alert("กรุณากรอกชื่อไอเทม");row.querySelector("[data-sheet-name]").focus();return;}
-  if(!file){alert("กรุณาเลือกรูปภาพไอเทม");return;}
-  if(file.size>5*1024*1024){alert("รูปภาพต้องมีขนาดไม่เกิน 5 MB");return;}
+  if(!name)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: กรุณากรอกชื่อไอเทม`);
+  if(!file)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: กรุณาเลือกรูปภาพไอเทม`);
+  if(file.size>5*1024*1024)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: รูปภาพต้องมีขนาดไม่เกิน 5 MB`);
   const stats={};
   row.querySelectorAll("[data-sheet-stat]").forEach(input=>{
     normalizeAbilityNumberInput(input);
     stats[input.dataset.sheetStat]=Number(input.value||0);
   });
   stats.d_cri=stats.cri_dmg??0;
-  const btn=e.target.closest("[data-sheet-publish]");
-  btn.disabled=true;btn.textContent="กำลังบันทึก...";
   let uploadedPath=null;
   try{
     const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
@@ -541,13 +533,68 @@ $("#addSheetBody")?.addEventListener("click",async e=>{
       p_ability:ability,p_stats:stats,p_image_paths:[uploadedPath]
     });
     if(error)throw error;
-    alert(`เผยแพร่ "${name}" เรียบร้อยแล้ว`);
+    return name;
+  }catch(err){
+    if(uploadedPath)await db.storage.from(BUCKET).remove([uploadedPath]);
+    throw err;
+  }
+}
+function isSheetRowBlank(row){
+  const name=row.querySelector("[data-sheet-name]")?.value.trim();
+  const normal=row.querySelector("[data-sheet-normal]")?.value;
+  const de=row.querySelector("[data-sheet-de]")?.value;
+  const special=row.querySelector("[data-sheet-special]")?.value;
+  const level=row.querySelector("[data-sheet-level]")?.value;
+  const ability=row.querySelector("[data-sheet-ability]")?.value.trim();
+  const file=row.querySelector("[data-sheet-file]")?.files?.length;
+  return !name&&!normal&&!de&&!special&&!level&&!ability&&!file;
+}
+async function publishAllSheetRows(){
+  if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+  const body=$("#addSheetBody");
+  const rows=[...body.querySelectorAll("tr[data-sheet-row]")];
+  const filledRows=rows.filter(row=>!isSheetRowBlank(row));
+  if(!filledRows.length){alert("ไม่มีข้อมูลไอเทมให้เผยแพร่ (แถวว่างจะถูกข้าม)");return;}
+  if(!confirm(`ยืนยัน Publish Item จำนวน ${filledRows.length} รายการ? แถวว่าง ${rows.length-filledRows.length} แถวจะถูกข้าม`))return;
+  const bulkBtn=$("#publishAllSheetRows");
+  const rowButtons=filledRows.map(row=>row.querySelector("[data-sheet-publish]"));
+  bulkBtn.disabled=true;bulkBtn.textContent="กำลัง Publish...";
+  rowButtons.forEach(btn=>{btn.disabled=true;btn.textContent="กำลังบันทึก...";});
+  const succeeded=[],failed=[];
+  for(const row of filledRows){
+    try{
+      const name=await publishSheetRow(row);
+      succeeded.push(name);
+      row.remove();
+    }catch(err){
+      failed.push(err.message||String(err));
+      const btn=row.querySelector("[data-sheet-publish]");
+      if(btn){btn.disabled=false;btn.textContent="Publish Item";}
+    }
+  }
+  bulkBtn.disabled=false;bulkBtn.textContent="Publish Item";
+  await loadPublishedItems();
+  const summary=[`เผยแพร่สำเร็จ ${succeeded.length} รายการ`,`ไม่สำเร็จ ${failed.length} รายการ`,`ข้ามแถวว่าง ${rows.length-filledRows.length} แถว`];
+  if(failed.length)summary.push("\\nรายละเอียด:\\n"+failed.join("\\n"));
+  alert(summary.join("\\n"));
+}
+$("#publishAllSheetRows")?.addEventListener("click",publishAllSheetRows);
+$("#addSheetBody")?.addEventListener("click",async e=>{
+  const row=e.target.closest("tr[data-sheet-row]");
+  if(!row)return;
+  if(e.target.closest("[data-sheet-remove]")){row.remove();return;}
+  if(!e.target.closest("[data-sheet-publish]"))return;
+  if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+  const btn=e.target.closest("[data-sheet-publish]");
+  btn.disabled=true;btn.textContent="กำลังบันทึก...";
+  try{
+    const name=await publishSheetRow(row);
+    alert(`Publish Item "${name}" สำเร็จ`);
     row.remove();
     await loadPublishedItems();
   }catch(err){
-    if(uploadedPath)await db.storage.from(BUCKET).remove([uploadedPath]);
-    alert("เผยแพร่ไม่สำเร็จ: "+(err.message||String(err)));
-    btn.disabled=false;btn.textContent="เผยแพร่";
+    alert("Publish Item ไม่สำเร็จ: "+(err.message||String(err)));
+    btn.disabled=false;btn.textContent="Publish Item";
   }
 });
 
