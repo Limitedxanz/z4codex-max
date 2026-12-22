@@ -467,9 +467,15 @@ abilityInputs.forEach(input => {
     }
   });
   input.addEventListener("blur", () => {
-    if (input.value.trim() === "" || input.value === ".") input.value = "0";
-    if (decimalAbilityIds.has(input.id) && input.value.endsWith(".")) {
-      input.value = input.value.slice(0, -1) || "0";
+    let value = input.value.trim();
+    if (value === "" || value === ".") value = "0";
+    if (decimalAbilityIds.has(input.id)) {
+      if (value.endsWith(".")) value = value.slice(0, -1) || "0";
+      const numeric = Number(value);
+      input.value = Number.isFinite(numeric) ? String(numeric) : "0";
+    } else {
+      const digits = value.replace(/[^0-9]/g, "");
+      input.value = digits ? String(Number(digits)) : "0";
     }
   });
 });
@@ -752,30 +758,6 @@ updateMode();
     box-shadow: 0 10px 32px rgba(0,0,0,.55);
     font-family: Arial, "Noto Sans Thai", sans-serif;
   }
-  /* Explicit hidden state must override the widget's fixed positioning. */
-  #easyDonateLeaderboard.ed-hidden {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-  }
-  #easyDonateLeaderboardReopen {
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 100001;
-    display: none;
-    border: 1px solid rgba(255,190,0,.85);
-    border-radius: 10px;
-    padding: 9px 12px;
-    color: #fff;
-    background: linear-gradient(115deg,#142b55,#073a3b);
-    box-shadow: 0 6px 18px rgba(0,0,0,.35);
-    font: 700 13px Arial, "Noto Sans Thai", sans-serif;
-    cursor: pointer;
-  }
-  #easyDonateLeaderboardReopen.ed-visible { display: block; }
-
   #easyDonateLeaderboard .ed-head {
     position: relative;
     padding: 12px 42px 9px 12px;
@@ -867,9 +849,9 @@ updateMode();
     display:block;width:100%;height:auto;max-height:min(48vh,500px);
     object-fit:contain;object-position:center bottom
   }
-  /* Hide the floating NPC before the form/Ability area becomes cramped. */
-  @media(max-width:1100px), (max-height:720px) {
-    #z4DonateNpcWidget { display:none !important; }
+  @media(max-width:700px) {
+    #z4DonateNpcWidget {width:clamp(88px,24vw,125px);right:7px;bottom:7px}
+    #z4DonateNpcWidget .z4-npc-image {max-height:28vh}
   }
   @media(prefers-reduced-motion:reduce) {
     #z4DonateNpcWidget .z4-npc-link {transition:none}
@@ -884,10 +866,6 @@ updateMode();
   </div>
   <div class="ed-foot" id="easyDonateLeaderboardUpdated"></div>
 </section>
-<button id="easyDonateLeaderboardReopen" type="button"
-        aria-controls="easyDonateLeaderboard" aria-expanded="false">
-  ♥ แสดงผู้สนับสนุน
-</button>
 
 <aside id="z4DonateNpcWidget" aria-label="สนับสนุน Z4 Codex">
   <a class="z4-npc-link"
@@ -909,24 +887,9 @@ updateMode();
   const updated = document.getElementById('easyDonateLeaderboardUpdated');
   if (!panel || !list) return;
 
-  const reopen = document.getElementById('easyDonateLeaderboardReopen');
-
-  function hideLeaderboard() {
-    panel.classList.add('ed-hidden');
-    if (reopen) {
-      reopen.classList.add('ed-visible');
-      reopen.setAttribute('aria-expanded', 'false');
-    }
-  }
-  function showLeaderboard() {
-    panel.classList.remove('ed-hidden');
-    if (reopen) {
-      reopen.classList.remove('ed-visible');
-      reopen.setAttribute('aria-expanded', 'true');
-    }
-  }
-  if (close) close.addEventListener('click', hideLeaderboard);
-  if (reopen) reopen.addEventListener('click', showLeaderboard);
+  if (close) close.addEventListener('click', function () {
+    panel.style.display = 'none';
+  });
 
   const money = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 });
 
