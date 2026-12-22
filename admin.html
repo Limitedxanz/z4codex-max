@@ -18,7 +18,7 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 </style>
 </head>
 <body>
-<nav class="site-nav" aria-label="Main navigation"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Admin</a></div></nav>
+<nav class="site-nav" aria-label="Main navigation"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Admin</a><a class="nav-link" id="itemManageNav" href="item.html" hidden>Item Manage</a></div></nav>
 <main class="container">
   <section id="loginView" class="login-wrap panel">
     <div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Admin Dashboard</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
@@ -55,21 +55,7 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
       <div id="modMessage" class="notice" hidden></div>
     </section>
     <div id="queue" class="queue"><div class="loading">กำลังโหลดข้อมูล...</div></div>
-    <section class="panel" id="publishedManager" style="margin:16px 0">
-      <div class="topbar">
-        <div><div class="eyebrow">PUBLISHED ITEM MANAGER</div><h2 style="margin:4px 0;color:var(--yellow)">จัดการไอเทมที่เผยแพร่แล้ว</h2><p class="sub">จัดการไอเทมที่เผยแพร่แล้วโดยตรง · แยกจากตัวกรอง Submission และ Feedback ด้านบน</p></div>
-        <div class="btn-row" style="margin:0"><button class="btn secondary small" id="refreshPublished">รีเฟรชรายการ</button><button class="btn small" id="togglePublished">ซ่อนรายการ</button></div>
-      </div>
-      <div class="manager-tools">
-        <input id="publishedSearch" type="search" placeholder="ค้นหา Published Item: ชื่อไอเทม / ID / Category / Item Part">
-        <select id="publishedCategory"><option value="all">ทุก Category</option><option value="Normal">Normal Slot</option><option value="DE">DE Slot</option><option value="Orb">Orb</option><option value="Title">Title</option><option value="Set">Set</option></select>
-        <select id="publishedPart"><option value="all">ทุก Item Part</option></select>
-        <select id="publishedLevel"><option value="all">ทุก Level</option><option>Medium</option><option>High</option><option>Unique</option><option>Rare</option><option>Legend</option><option>Ultimate</option><option>Mystic</option></select>
-      </div>
-      <div id="publishedCount" class="meta">กำลังโหลดรายการ...</div>
-      <div id="publishedQueue" class="queue" style="margin-top:12px"><div class="loading">กำลังโหลด Published Items...</div></div>
-      <div class="notice">การบันทึกและลบใช้ SQL RPC ที่ตรวจสอบสิทธิ์ Owner/Admin ภายในฐานข้อมูลทุกครั้ง การลบไอเทมจะลบข้อมูลที่เชื่อมโยงตาม Foreign Key และพยายามลบไฟล์รูปใน Storage หลังลบข้อมูลสำเร็จ</div>
-    </section>
+    
     <p class="footnote">การอนุมัติจะสร้างรายการลงในตาราง items, item_stats และ item_images ภายในธุรกรรมเดียวกัน ข้อมูล Google Sheets เดิมยังไม่ถูกแก้ไขในขั้นตอนนี้</p>
   </section>
 </main>
@@ -108,7 +94,9 @@ async function checkAdmin(session){
   const {data,error}=await db.from("admin_roles").select("role").eq("user_id",currentUser.id).maybeSingle();
   if(error){show("loginView");setLoginMessage("ตรวจสอบสิทธิ์ไม่สำเร็จ: "+error.message,true);return;}
   if(!data){show("deniedView");return;}
-  currentRole=data.role;
+  currentRole=String(data.role||"").toLowerCase();
+  const itemManageNav=$("#itemManageNav");
+  if(itemManageNav) itemManageNav.hidden=!["owner","admin"].includes(currentRole);
   show("dashboardView");
   await Promise.all([loadSubmissions(),loadPublishedItems()]);
 }
@@ -282,7 +270,7 @@ $("#publishedQueue")?.addEventListener("click",async e=>{
   }
 });
 
-async function signOut(){await db.auth.signOut();currentUser=null;currentRole=null;publishedItems=[];show("loginView");}
+async function signOut(){await db.auth.signOut();currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;show("loginView");}
 $("#loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const btn=$("#loginButton");btn.disabled=true;btn.textContent="กำลังเข้าสู่ระบบ...";
   const {data,error}=await db.auth.signInWithPassword({email:$("#loginEmail").value.trim(),password:$("#loginPassword").value});
@@ -452,7 +440,7 @@ $("#queue").addEventListener("click",async e=>{
   await loadSubmissions();
 });
 (async()=>{const {data,error}=await db.auth.getSession();if(error){setLoginMessage(error.message,true);return;}await checkAdmin(data.session);})();
-db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentRole=null;publishedItems=[];show("loginView");}});
+db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;show("loginView");}});
 
 // Content Moderation settings and editable prohibited-word dictionary.
 const modPanel = $("#moderationPanel");
