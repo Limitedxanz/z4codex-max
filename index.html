@@ -744,7 +744,7 @@ function rowHTML(it,idx){
     <td>${it.image_url?`<img src="${it.image_url}" alt="" loading="lazy">`:""}</td>
     <td class="nm">${escHTML(it.name || it.title || "")}</td>
     <td class="lv-${escHTML(it.level)}">${escHTML(it.level)}</td>
-    <td class="ability-text">${!isOrb && String(it.ability || "").trim() ? escHTML(it.ability).replace(/\r?\n/g,"<br>") : ""}</td>
+    <td class="ability-text">${!isOrb && String(it.ability || "").trim() ? escHTML(it.ability).replace(/,\s*/g,",<br>").replace(/\r?\n/g,"<br>") : ""}</td>
     <td>${isOrb ? orbAttack : `${line("a","hit Atk",it.hit_atk)}${line("a","grip Atk",it.grip_atk)}${line("a","team Atk",it.team_atk)}${line("a","double Atk",it.double_atk)}${line("a","special Atk",it.special_atk)}`}</td>
     <td>${isOrb ? orbDefend : `${line("d","hit Def",it.hit_def)}${line("d","grip Def",it.grip_def)}${line("d","team Def",it.team_def)}${line("d","double Def",it.double_def)}${line("d","special Def",it.special_def)}`}</td>
     <td class="h">${isOrb ? orbCell("hp") : (n(it.hp)?"hp +"+it.hp:"")}</td>
