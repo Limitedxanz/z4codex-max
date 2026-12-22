@@ -31,6 +31,41 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 .add-sheet .sheet-id{color:#aaa;text-align:center;min-width:42px}
 .add-sheet .sheet-action{min-width:100px}
 .add-sheet .btn{padding:7px 9px;font-size:11px}
+
+/* Keep ID and item name visible while horizontally scrolling the Add Item sheet.
+   The first two columns are pinned; all remaining columns scroll normally. */
+.add-sheet th:nth-child(1),
+.add-sheet td:nth-child(1){
+  position:sticky;
+  left:0;
+  min-width:42px;
+  width:42px;
+  z-index:4;
+  background:#17130d;
+}
+.add-sheet th:nth-child(2),
+.add-sheet td:nth-child(2){
+  position:sticky;
+  left:42px;
+  min-width:205px;
+  width:205px;
+  z-index:4;
+  background:#17130d;
+  box-shadow:2px 0 4px rgba(0,0,0,.45);
+}
+.add-sheet thead th:nth-child(1),
+.add-sheet thead th:nth-child(2){
+  z-index:7;
+  background:#282014;
+}
+.add-sheet tbody tr:nth-child(even) td:nth-child(1),
+.add-sheet tbody tr:nth-child(even) td:nth-child(2){
+  background:#121212;
+}
+.add-sheet tbody tr:hover td:nth-child(1),
+.add-sheet tbody tr:hover td:nth-child(2){
+  background:#1b1914;
+}
 @media(max-width:700px){.sheet-scroll{max-height:70vh}.sheet-toolbar{align-items:flex-start}}
 
 
