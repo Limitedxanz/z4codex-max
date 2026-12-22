@@ -433,6 +433,17 @@ $("#queue").addEventListener("click",async e=>{
     note=prompt(status==="revision"?"ระบุสิ่งที่ต้องแก้ไข (จะแสดงเป็นหมายเหตุ Admin):":"ระบุเหตุผลที่ไม่อนุมัติ:","");
     if(note===null)return;
   }
+  // Set category has no item_part. Clear any legacy "set" value before publishing.
+  if(status==="approved" && row.category==="Set"){
+    const {error:normalizeError}=await db.rpc("admin_update_submission_classification",{
+      p_submission_id:id,p_category:"Set",p_item_part:null,p_level:row.level||null
+    });
+    if(normalizeError){
+      alert("ไม่สามารถเตรียมข้อมูล Set ก่อนเผยแพร่ได้: "+normalizeError.message);
+      btn.disabled=false;btn.textContent="ลองอีกครั้ง";return;
+    }
+    row.item_part=null;
+  }
   btn.disabled=true;btn.textContent="กำลังบันทึก...";
   const {data,error}=await db.rpc("admin_review_submission",{p_submission_id:id,p_status:status,p_note:note});
   if(error){alert("ดำเนินการไม่สำเร็จ: "+error.message);btn.disabled=false;btn.textContent="ลองอีกครั้ง";return;}
