@@ -14,6 +14,25 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.details{grid-template-columns:1fr}.item-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.item-stats-column{gap:5px}.images img{width:82px;height:82px}.panel{padding:16px}.toolbar{grid-template-columns:1fr}.site-nav{margin:10px 10px 16px}.container{width:calc(100% - 20px)}}
 
 .published-readonly{margin-top:12px;border:1px solid rgba(102,173,255,.35);background:rgba(102,173,255,.08);color:#9bc9ff;padding:10px 12px;border-radius:9px;font-size:13px}.manager-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,190px);gap:10px;margin:14px 0}.manager-card{background:#101010;border:1px solid #383838;border-radius:12px;padding:16px}.manager-card h3{margin:0 0 5px}.manager-meta{font-size:11px;color:var(--muted);margin-bottom:12px}.manager-card .edit-panel{margin-top:10px}.manager-card .manager-images{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.manager-card .manager-images img{width:86px;height:86px;object-fit:contain;background:#080808;border:1px solid #6b4a12;border-radius:8px}.manager-image-actions{display:flex;gap:3px;margin-top:4px}.manager-image-actions button{border:1px solid #51401f;background:#211b10;color:#ffd36b;border-radius:5px;padding:3px 7px;font-size:10px}.manager-image-actions button:disabled{opacity:.3;cursor:not-allowed}.manager-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}@media(max-width:650px){.manager-tools{grid-template-columns:1fr}}
+
+.sheet-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.sheet-scroll{width:100%;overflow:auto;border:1px solid #393939;border-radius:9px;background:#0b0b0b;max-height:65vh}
+.add-sheet{border-collapse:separate;border-spacing:0;min-width:2350px;width:100%;font-size:11px;white-space:nowrap}
+.add-sheet th{position:sticky;top:0;z-index:2;background:#282014;color:#ffd04b;padding:9px 8px;text-align:left;border-right:1px solid #51401f;border-bottom:1px solid #51401f}
+.add-sheet td{padding:5px;border-right:1px solid #292929;border-bottom:1px solid #292929;vertical-align:middle}
+.add-sheet tbody tr:nth-child(even){background:#121212}
+.add-sheet tbody tr:hover{background:#1b1914}
+.add-sheet input,.add-sheet select{min-width:86px;width:100%;padding:7px 8px;border-radius:5px;font-size:11px}
+.add-sheet .sheet-name{min-width:190px}
+.add-sheet .sheet-part{min-width:120px}
+.add-sheet .sheet-ability{min-width:150px}
+.add-sheet .sheet-file{min-width:190px;max-width:210px}
+.add-sheet .sheet-stat{min-width:76px}
+.add-sheet .sheet-id{color:#aaa;text-align:center;min-width:42px}
+.add-sheet .sheet-action{min-width:100px}
+.add-sheet .btn{padding:7px 9px;font-size:11px}
+@media(max-width:700px){.sheet-scroll{max-height:70vh}.sheet-toolbar{align-items:flex-start}}
+
 </style>
 </head>
 <body>
@@ -35,6 +54,33 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
         <div><div class="eyebrow">PUBLISHED ITEM MANAGER</div><h2 style="margin:4px 0;color:var(--yellow)">จัดการไอเทมที่เผยแพร่แล้ว</h2><p class="sub">จัดการไอเทมที่เผยแพร่แล้วโดยตรง · แยกจากตัวกรอง Submission และ Feedback ด้านบน</p></div>
         <div class="btn-row" style="margin:0"><button class="btn secondary small" id="refreshPublished">รีเฟรชรายการ</button><button class="btn small" id="togglePublished">ซ่อนรายการ</button></div>
       </div>
+      <div class="topbar" style="margin:12px 0">
+        <div class="meta">เพิ่มไอเทมใหม่เข้าสู่ฐานข้อมูลและเผยแพร่ทันที (เฉพาะ Owner/Admin)</div>
+        <button type="button" class="btn" id="openAddItem">+ Add New Item</button>
+      </div>
+      <section class="edit-panel hidden" id="addItemPanel" style="margin:12px 0 18px">
+        <div class="topbar">
+          <div><strong>เพิ่มไอเทมแบบตาราง</strong><div class="meta">กรอกหลายรายการได้ในหน้าเดียว แล้วกดเผยแพร่แยกทีละแถว</div></div>
+          <button type="button" class="btn secondary small" id="closeAddItem">ปิด</button>
+        </div>
+        <div class="sheet-toolbar">
+          <button type="button" class="btn secondary small" id="addSheetRow">+ เพิ่มแถว</button>
+          <button type="button" class="btn secondary small" id="resetSheetRows">ล้างแถวว่าง</button>
+          <span class="meta">รูปภาพไม่เกิน 5 MB/ไฟล์ · เลือกได้ 1 รูปต่อรายการ · Cri Dmg รองรับทศนิยม</span>
+        </div>
+        <div class="sheet-scroll">
+          <table class="add-sheet">
+            <thead><tr>
+              <th>ID</th><th>ชื่อไอเทม *</th><th>Category *</th><th>Item Part</th><th>Upload Image *</th><th>Level</th><th>Ability</th>
+              <th>Hit Atk</th><th>Grip Atk</th><th>Team Atk</th><th>Double Atk</th><th>Special Atk</th>
+              <th>Hit Def</th><th>Grip Def</th><th>Team Def</th><th>Double Def</th><th>Special Def</th>
+              <th>HP</th><th>SP</th><th>Cri</th><th>Cri Dmg</th><th>A.Atk</th><th>A.Def</th><th>Action</th>
+            </tr></thead>
+            <tbody id="addSheetBody"></tbody>
+          </table>
+        </div>
+        <div class="notice">เมื่อกดเผยแพร่ ระบบจะบันทึกลง Supabase เป็น Published Item ทันที โดยตรวจสอบสิทธิ์ Owner/Admin ที่ RPC</div>
+      </section>
       <div class="manager-tools">
         <input id="publishedSearch" type="search" placeholder="ค้นหา Published Item: ชื่อไอเทม / ID / Category / Item Part">
         <select id="publishedCategory"><option value="all">ทุก Category</option><option value="Normal">Normal Slot</option><option value="DE">DE Slot</option><option value="Orb">Orb</option><option value="Title">Title</option><option value="Set">Set</option></select>
@@ -58,15 +104,15 @@ function normalizeAbilityNumberInput(input){
   if(!input) return;
   const raw=String(input.value??"").trim();
   if(raw==="" || raw==="."){input.value="0";return;}
-  const key=input.dataset.editStat||input.dataset.pubStat;
+  const key=input.dataset.editStat||input.dataset.pubStat||input.dataset.newStat||input.dataset.sheetStat;
   const isDecimal=["cri","cri_dmg","d_cri"].includes(key);
   const cleaned=isDecimal?raw.replace(/[^0-9.]/g,"").replace(/\.(?=.*\.)/g,""):raw.replace(/[^0-9]/g,"");
   const number=Number(cleaned);
   input.value=Number.isFinite(number)?String(number):"0";
 }
 let currentRole=null, publishedItems=[];
-const EDIT_STATS = ["hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","cri_dmg","d_cri","a_atk","a_def"];
-const STAT_LABELS = {hit_atk:"Hit Atk",grip_atk:"Grip Atk",team_atk:"Team Atk",double_atk:"Double Atk",special_atk:"Special Atk",hit_def:"Hit Def",grip_def:"Grip Def",team_def:"Team Def",double_def:"Double Def",special_def:"Special Def",hp:"HP",sp:"SP",cri:"Cri",cri_dmg:"Cri Dmg",d_cri:"Cri Dmg",a_atk:"A.Atk",a_def:"A.Def"};
+const EDIT_STATS = ["hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","cri_dmg","a_atk","a_def"];
+const STAT_LABELS = {hit_atk:"Hit Atk",grip_atk:"Grip Atk",team_atk:"Team Atk",double_atk:"Double Atk",special_atk:"Special Atk",hit_def:"Hit Def",grip_def:"Grip Def",team_def:"Team Def",double_def:"Double Def",special_def:"Special Def",hp:"HP",sp:"SP",cri:"Cri",cri_dmg:"Cri Dmg",a_atk:"A.Atk",a_def:"A.Def"};
 
 const canManagePublished = () => ["owner","admin"].includes(currentRole);
 function relationOne(value){
@@ -238,6 +284,103 @@ $("#publishedQueue")?.addEventListener("click",async e=>{
 });
 
 
+
+
+const NEW_ITEM_LEVELS=["Medium","High","Unique","Rare","Legend","Ultimate","Mystic"];
+let addSheetRowNo=0;
+function addSheetRow(){
+  const body=$("#addSheetBody");
+  if(!body)return;
+  addSheetRowNo++;
+  const id=addSheetRowNo;
+  const categoryOptions=["Normal","DE","Orb","Title","Set"].map(v=>`<option value="${v}">${v==="Normal"?"Normal Slot":v==="DE"?"DE Slot":v}</option>`).join("");
+  const levelOptions='<option value="">-</option>'+NEW_ITEM_LEVELS.map(v=>`<option value="${v}">${v}</option>`).join("");
+  const statCells=EDIT_STATS.map(key=>`<td><input class="sheet-stat" type="number" min="0" step="${["cri","cri_dmg"].includes(key)?"any":"1"}" data-sheet-stat="${key}" value="0" aria-label="${STAT_LABELS[key]}"></td>`).join("");
+  const tr=document.createElement("tr");
+  tr.dataset.sheetRow=String(id);
+  tr.innerHTML=`<td class="sheet-id">${id}</td>
+    <td><input class="sheet-name" data-sheet-name maxlength="200" placeholder="ชื่อไอเทม"></td>
+    <td><select data-sheet-category>${categoryOptions}</select></td>
+    <td><input class="sheet-part" data-sheet-part list="sheetPartOptions" placeholder="เช่น nm_hair"></td>
+    <td><input class="sheet-file" data-sheet-file type="file" accept="image/png,image/jpeg,image/webp,image/gif"></td>
+    <td><select data-sheet-level>${levelOptions}</select></td>
+    <td><input class="sheet-ability" data-sheet-ability placeholder="Ability / รายละเอียด"></td>
+    ${statCells}
+    <td class="sheet-action"><button type="button" class="btn" data-sheet-publish>เผยแพร่</button> <button type="button" class="btn danger" data-sheet-remove title="ลบแถว">×</button></td>`;
+  body.appendChild(tr);
+}
+function buildNewItemForm(){
+  const datalist=document.createElement("datalist");
+  datalist.id="sheetPartOptions";
+  datalist.innerHTML=PUBLISHED_PARTS.map(v=>`<option value="${escapeHtml(v)}"></option>`).join("");
+  if(!$("#sheetPartOptions"))document.body.appendChild(datalist);
+  const body=$("#addSheetBody");
+  if(body && !body.children.length){addSheetRowNo=0;for(let i=0;i<5;i++)addSheetRow();}
+}
+function resetSheetRows(){
+  const body=$("#addSheetBody");
+  if(!body)return;
+  body.innerHTML="";
+  addSheetRowNo=0;
+  for(let i=0;i<5;i++)addSheetRow();
+}
+$("#openAddItem")?.addEventListener("click",()=>{
+  if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+  $("#addItemPanel").classList.remove("hidden");
+  buildNewItemForm();
+});
+$("#closeAddItem")?.addEventListener("click",()=>$("#addItemPanel").classList.add("hidden"));
+$("#addSheetRow")?.addEventListener("click",addSheetRow);
+$("#resetSheetRows")?.addEventListener("click",()=>{
+  if(confirm("ล้างตารางและเริ่มกรอกใหม่ 5 แถว?"))resetSheetRows();
+});
+$("#addSheetBody")?.addEventListener("click",async e=>{
+  const row=e.target.closest("tr[data-sheet-row]");
+  if(!row)return;
+  if(e.target.closest("[data-sheet-remove]")){
+    row.remove();
+    return;
+  }
+  if(!e.target.closest("[data-sheet-publish]"))return;
+  if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+  const name=row.querySelector("[data-sheet-name]").value.trim();
+  const category=row.querySelector("[data-sheet-category]").value;
+  const itemPart=row.querySelector("[data-sheet-part]").value.trim()||null;
+  const level=row.querySelector("[data-sheet-level]").value||null;
+  const ability=row.querySelector("[data-sheet-ability]").value.trim();
+  const file=row.querySelector("[data-sheet-file]").files?.[0];
+  if(!name){alert("กรุณากรอกชื่อไอเทม");row.querySelector("[data-sheet-name]").focus();return;}
+  if(!file){alert("กรุณาเลือกรูปภาพไอเทม");return;}
+  if(file.size>5*1024*1024){alert("รูปภาพต้องมีขนาดไม่เกิน 5 MB");return;}
+  const stats={};
+  row.querySelectorAll("[data-sheet-stat]").forEach(input=>{
+    normalizeAbilityNumberInput(input);
+    stats[input.dataset.sheetStat]=Number(input.value||0);
+  });
+  stats.d_cri=stats.cri_dmg??0;
+  const btn=e.target.closest("[data-sheet-publish]");
+  btn.disabled=true;btn.textContent="กำลังบันทึก...";
+  let uploadedPath=null;
+  try{
+    const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+    uploadedPath=`new-items/${crypto.randomUUID()}.${ext}`;
+    const {error:uploadError}=await db.storage.from(BUCKET).upload(uploadedPath,file,{contentType:file.type||"image/jpeg",upsert:false});
+    if(uploadError)throw uploadError;
+    const {error}=await db.rpc("admin_create_published_item",{
+      p_name:name,p_category:category,p_item_part:itemPart,p_level:level,
+      p_ability:ability,p_stats:stats,p_image_paths:[uploadedPath]
+    });
+    if(error)throw error;
+    alert(`เผยแพร่ "${name}" เรียบร้อยแล้ว`);
+    row.remove();
+    await loadPublishedItems();
+  }catch(err){
+    if(uploadedPath)await db.storage.from(BUCKET).remove([uploadedPath]);
+    alert("เผยแพร่ไม่สำเร็จ: "+(err.message||String(err)));
+    btn.disabled=false;btn.textContent="เผยแพร่";
+  }
+});
+
 function showAccess(message, denied=false){
   $("#accessState").hidden=false;
   $("#accessState").innerHTML=denied
@@ -257,6 +400,7 @@ async function authorizeItemManager(session){
     return;
   }
   $("#publishedManager").hidden=false;
+  buildNewItemForm();
   await loadPublishedItems();
 }
 (async()=>{
