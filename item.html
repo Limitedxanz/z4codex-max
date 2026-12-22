@@ -63,6 +63,10 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 .pub-row.drag-over{outline:1px dashed #f5a000;outline-offset:-2px}
 @media(max-width:760px){.published-table{min-width:700px}.pub-details .edit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+
+.pub-ability-field{display:block;margin:10px 0;font-size:12px;color:var(--muted,#bbb)}
+.pub-ability-field textarea{display:block;width:100%;min-height:58px;margin-top:5px;padding:8px 10px;resize:vertical;background:#090909;color:#fff;border:1px solid #51401c;border-radius:7px;font:inherit;line-height:1.5}
+.pub-ability-field textarea:focus{outline:1px solid #ffb900;border-color:#ffb900}
 </style>
 </head>
 <body>
@@ -173,7 +177,7 @@ async function loadPublishedItems(){
   // Read the parent rows first. Fetch child tables separately to avoid
   // PostgREST embedded-relationship ambiguity and preserve useful diagnostics.
   const {data:items,error:itemError,count}=await db.from("items")
-    .select("id,name,category,item_part,level,status,created_at,sort_order",{count:"exact"})
+    .select("id,name,category,item_part,level,ability,status,created_at,sort_order",{count:"exact"})
     .eq("status","published")
     .order("sort_order",{ascending:true,nullsFirst:false}).order("name",{ascending:true})
     .limit(1000);
@@ -263,7 +267,7 @@ function renderPublishedItems(){
     const categoryOptions=["Normal","DE","Orb","Title","Set"].map(v=>`<option value="${v}" ${item.category===v?"selected":""}>${v==="Normal"?"Normal Slot":v==="DE"?"DE Slot":v}</option>`).join("");
     const levelOptions='<option value="">ไม่กำหนด Level</option>'+PUBLISHED_LEVELS.map(v=>`<option value="${v}" ${item.level===v?"selected":""}>${v}</option>`).join("");
     const imageHtml=item._images.map((im,i)=>`<div class="edit-image"><a href="${escapeHtml(im.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy"></a>${im.isPrimary?'<span class="badge approved" style="position:absolute;left:3px;top:3px">รูปหลัก</span>':''}${canManagePublished()?`<div class="manager-image-actions"><button type="button" data-pub-move="up" data-id="${item.id}" data-index="${i}" ${i===0?'disabled':''}>↑</button><button type="button" data-pub-move="down" data-id="${item.id}" data-index="${i}" ${i===item._images.length-1?'disabled':''}>↓</button><button type="button" data-pub-remove="${item.id}" data-index="${i}">ลบ</button></div>`:""}</div>`).join("");
-    const editor=canManagePublished()?`<div class="edit-panel"><strong>แก้ไขข้อมูล Published Item</strong><div class="classification-editor"><label>ชื่อไอเทม<input data-pub-name="${item.id}" maxlength="200" value="${escapeHtml(item.name||"")}"></label><label>Category<select data-pub-category="${item.id}">${categoryOptions}</select></label><label>Item Part<input data-pub-part="${item.id}" list="publishedPartOptions" value="${escapeHtml(item.item_part||"")}" placeholder="เช่น nm_gloves / de_gloves / orb"></label><label>Level<select class="level-select" data-pub-level="${item.id}">${levelOptions}</select></label></div><datalist id="publishedPartOptions">${PUBLISHED_PARTS.map(v=>`<option value="${v}"></option>`).join("")}</datalist><div class="edit-grid" style="margin-top:10px">${statInputs}</div><div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-pub-files="${item.id}"></label><span class="meta">ไม่เกิน 5 MB ต่อไฟล์ · ลำดับแรกเป็นรูปหลัก</span></div><div class="edit-images" data-pub-image-list="${item.id}">${imageHtml||'<span class="meta">ยังไม่มีรูปภาพ</span>'}</div><div class="manager-actions"><button type="button" class="btn small" data-pub-save="${item.id}">บันทึกการแก้ไข</button><button type="button" class="btn danger small" data-pub-delete="${item.id}">ลบ Published Item</button></div></div>`:`<div class="published-readonly">บัญชีนี้มีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถแก้ไข Published Item ได้</div>`;
+    const editor=canManagePublished()?`<div class="edit-panel"><strong>แก้ไขข้อมูล Published Item</strong><div class="classification-editor"><label>ชื่อไอเทม<input data-pub-name="${item.id}" maxlength="200" value="${escapeHtml(item.name||"")}"></label><label>Category<select data-pub-category="${item.id}">${categoryOptions}</select></label><label>Item Part<input data-pub-part="${item.id}" list="publishedPartOptions" value="${escapeHtml(item.item_part||"")}" placeholder="เช่น nm_gloves / de_gloves / orb"></label><label>Level<select class="level-select" data-pub-level="${item.id}">${levelOptions}</select></label></div><datalist id="publishedPartOptions">${PUBLISHED_PARTS.map(v=>`<option value="${v}"></option>`).join("")}</datalist><label class="pub-ability-field">Ability<textarea data-pub-ability="${item.id}" rows="3" maxlength="2000" placeholder="กรอก Ability / รายละเอียด">${escapeHtml(item.ability||"")}</textarea></label><div class="edit-grid" style="margin-top:10px">${statInputs}</div><div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-pub-files="${item.id}"></label><span class="meta">ไม่เกิน 5 MB ต่อไฟล์ · ลำดับแรกเป็นรูปหลัก</span></div><div class="edit-images" data-pub-image-list="${item.id}">${imageHtml||'<span class="meta">ยังไม่มีรูปภาพ</span>'}</div><div class="manager-actions"><button type="button" class="btn small" data-pub-save="${item.id}">บันทึกการแก้ไข</button><button type="button" class="btn danger small" data-pub-delete="${item.id}">ลบ Published Item</button></div></div>`:`<div class="published-readonly">บัญชีนี้มีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถแก้ไข Published Item ได้</div>`;
     const thumb=item._images.find(x=>x.isPrimary)||item._images[0];
     const thumbHtml=thumb?`<img class="pub-thumb" src="${escapeHtml(thumb.url)}" alt="${escapeHtml(item.name)}" loading="lazy">`:'<div class="pub-thumb"></div>';
     const categoryItems=publishedItems.filter(x=>x.category===item.category);
@@ -427,7 +431,7 @@ $("#publishedQueue")?.addEventListener("click",async e=>{
   const uploaded=[];
   try{
     for(const file of files){const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`new-items/${crypto.randomUUID()}.${ext||"jpg"}`;const {error}=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type||"image/jpeg",upsert:false});if(error)throw error;paths.push(path);uploaded.push(path);}
-    const {error}=await db.rpc("admin_manage_published_item",{p_item_id:id,p_name:name,p_category:category,p_item_part:itemPart,p_level:level,p_stats:stats,p_image_paths:paths});if(error)throw error;
+    const {error}=await db.rpc("admin_manage_published_item_with_ability",{p_item_id:id,p_name:name,p_category:category,p_item_part:itemPart,p_level:level,p_ability:($(`[data-pub-ability="${id}"]`)?.value||"").trim(),p_stats:stats,p_image_paths:paths});if(error)throw error;
     const removed=originalPaths.filter(path=>!paths.includes(path));if(removed.length){const {error:delError}=await db.storage.from(BUCKET).remove(removed);if(delError)alert("บันทึกแล้ว แต่ลบไฟล์รูปเก่าบางไฟล์ไม่สำเร็จ: "+delError.message);}
     alert("บันทึก Published Item เรียบร้อยแล้ว");await loadPublishedItems();
   }catch(err){
