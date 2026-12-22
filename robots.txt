@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Admin page is not intended for search results.
+Disallow: /admin.html
+
+# API endpoints should not be indexed.
+Disallow: /api/
+
+Sitemap: https://z4codex.online/sitemap.xml
