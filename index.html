@@ -291,7 +291,10 @@ body{
 
 <style>
 .set-bonus-display{margin:14px 0;padding:14px;border:1px solid #49370b;border-radius:12px;background:rgba(10,10,10,.82);color:#eee}
-.set-bonus-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.set-bonus-card-head h4{margin:0}.set-bonus-card-head small{white-space:nowrap;color:#aaa}.set-bonus-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px;color:#20e45a;font-size:12px}.set-bonus-summary .set-bonus-stats{margin:0;gap:6px}.set-bonus-summary .set-bonus-stats span{font-size:12px;padding:4px 7px}.set-bonus-display:empty{display:none}.set-bonus-display h3{margin:0 0 12px;color:#ffc400;font-size:16px}.set-bonus-card{border:1px solid #3b321b;border-radius:9px;padding:12px;margin:10px 0;background:#111}.set-bonus-card.active{border-color:#1c9b56}.set-bonus-card h4{margin:0 0 6px}.set-bonus-card small{color:#aaa}.set-bonus-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.set-bonus-stats span{color:#20e45a;font-size:13px;font-weight:700;background:#101910;padding:5px 8px;border-radius:5px}
+.set-bonus-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.set-bonus-card-head h4{margin:0}.set-bonus-card-head small{white-space:nowrap;color:#aaa}.set-bonus-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px;color:#20e45a;font-size:12px}.set-bonus-summary .set-bonus-stats{margin:0;gap:6px}.set-bonus-summary .set-bonus-stats span{font-size:12px;padding:4px 7px}.set-bonus-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;color:#ffc400;font-weight:800;font-size:16px;padding:2px 0 12px;cursor:pointer}.set-bonus-chevron{font-size:22px}.set-bonus-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.set-bonus-type{display:inline-flex;align-items:center;justify-content:center;border-radius:5px;padding:4px 7px;font-size:10px;font-weight:800;white-space:nowrap}.set-bonus-type.permanent{background:#151515;color:#fff;border:1px solid #555}.set-bonus-type.event{background:#ffc400;color:#111}.set-bonus-piece-count{display:block;margin-top:4px;color:#aaa;font-size:11px}
+.set-bonus-grid .set-bonus-card{margin:0;min-width:0}.set-bonus-card-head{align-items:flex-start}.set-bonus-card-head h4{font-size:13px;overflow-wrap:anywhere}.set-bonus-summary{display:block}.set-bonus-summary>span{display:block;margin-bottom:6px}.set-bonus-summary .set-bonus-stats{display:grid;gap:5px}.set-bonus-summary .set-bonus-stats span{font-size:11px;padding:4px 6px}
+@media(max-width:900px){.set-bonus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.set-bonus-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.set-bonus-display{padding:10px}.set-bonus-grid .set-bonus-card{padding:8px}}
+.set-bonus-display:empty{display:none}.set-bonus-display h3{margin:0 0 12px;color:#ffc400;font-size:16px}.set-bonus-card{border:1px solid #3b321b;border-radius:9px;padding:12px;margin:10px 0;background:#111}.set-bonus-card.active{border-color:#1c9b56}.set-bonus-card h4{margin:0 0 6px}.set-bonus-card small{color:#aaa}.set-bonus-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.set-bonus-stats span{color:#20e45a;font-size:13px;font-weight:700;background:#101910;padding:5px 8px;border-radius:5px}
 </style>
 </head>
 <body>
@@ -631,9 +634,8 @@ async function loadSetBonuses(){
     const {data:reqs,error:reqError}=await supabaseItemsClient.from("item_set_bonus_requirements")
       .select("set_bonus_id,item_id,item_part").in("set_bonus_id",ids);
     if(reqError) throw reqError;
-    const now=Date.now();
-    activeSetBonuses=(sets||[]).filter(x=>x.bonus_type==="permanent" ||
-      (x.starts_at && x.ends_at && now>=Date.parse(x.starts_at) && now<Date.parse(x.ends_at)))
+    // Limited Event ไม่ผูกกับวันเวลา: แสดงต่อเนื่องจนกว่า Admin จะปิดใช้งานหรือลบ
+    activeSetBonuses=(sets||[])
       .map(x=>({...x,requirements:(reqs||[]).filter(r=>r.set_bonus_id===x.id)}));
     render();
   }catch(err){
@@ -672,6 +674,16 @@ function evaluateSetBonuses(){
   }
   return result;
 }
+function toggleSetBonusDisplay(){
+  const grid=document.querySelector("#setBonusDisplay .set-bonus-grid");
+  const button=document.querySelector("#setBonusDisplay .set-bonus-toggle");
+  if(!grid||!button)return;
+  const isOpen=button.getAttribute("aria-expanded")==="true";
+  button.setAttribute("aria-expanded",String(!isOpen));
+  grid.hidden=isOpen;
+  const chevron=button.querySelector(".set-bonus-chevron");
+  if(chevron)chevron.textContent=isOpen?"⌄":"⌃";
+}
 function renderSetBonusDisplay(){
   const host=document.getElementById("setBonusDisplay"); if(!host)return;
   matchedSetBonuses=evaluateSetBonuses();
@@ -689,9 +701,12 @@ function renderSetBonusDisplay(){
       .map(([key,value])=>`<span>${SET_STAT_LABELS[key]} ${Number(value)>0?"+":""}${value}</span>`).join("");
     const progress=Math.min(100,Math.round(set.collected/Math.max(1,set.total)*100));
     const unlockedPieces=set.unlocked.map(t=>t.pieces).join(", ");
-    return `<article class="set-bonus-card active"><div class="set-bonus-card-head"><h4>${escHTML(set.name)}</h4><small>${set.collected}/${set.total} ชิ้น</small></div><div class="set-bonus-progress"><i style="width:${progress}%"></i></div><div class="set-bonus-summary"><span>✓ ปลดล็อก ${unlockedPieces} ชิ้น</span><div class="set-bonus-stats">${stats}</div></div></article>`;
+    const typeBadge=set.bonus_type==="limited_event"
+      ? '<span class="set-bonus-type event">Limited Event</span>'
+      : '<span class="set-bonus-type permanent">Permanent</span>';
+    return `<article class="set-bonus-card active"><div class="set-bonus-card-head"><h4>${escHTML(set.name)}</h4>${typeBadge}</div><small class="set-bonus-piece-count">${set.collected}/${set.total} ชิ้น · ${escHTML(set.group)}</small><div class="set-bonus-progress"><i style="width:${progress}%"></i></div><div class="set-bonus-summary"><span>✓ ปลดล็อก ${unlockedPieces} ชิ้น</span><div class="set-bonus-stats">${stats}</div></div></article>`;
   }).join("");
-  host.innerHTML=`<h3>Set Bonus ที่ได้รับ</h3>${cards}`;
+  host.innerHTML=`<button type="button" class="set-bonus-toggle" aria-expanded="true" onclick="toggleSetBonusDisplay()"><span>Set Bonus ที่ได้รับ</span><span class="set-bonus-chevron">⌃</span></button><div class="set-bonus-grid">${cards}</div>`;
 }
 
 function bonus(){
