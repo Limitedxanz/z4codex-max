@@ -291,7 +291,7 @@ body{
 
 <style>
 .set-bonus-display{margin:14px 0;padding:14px;border:1px solid #49370b;border-radius:12px;background:rgba(10,10,10,.82);color:#eee}
-.set-bonus-display:empty{display:none}.set-bonus-display h3{margin:0 0 12px;color:#ffc400;font-size:16px}.set-bonus-card{border:1px solid #3b321b;border-radius:9px;padding:12px;margin:10px 0;background:#111}.set-bonus-card.active{border-color:#1c9b56}.set-bonus-card h4{margin:0 0 6px}.set-bonus-card small{color:#aaa}.set-bonus-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.set-bonus-stats span{color:#20e45a;font-size:13px;font-weight:700;background:#101910;padding:5px 8px;border-radius:5px}
+.set-bonus-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.set-bonus-card-head h4{margin:0}.set-bonus-card-head small{white-space:nowrap;color:#aaa}.set-bonus-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px;color:#20e45a;font-size:12px}.set-bonus-summary .set-bonus-stats{margin:0;gap:6px}.set-bonus-summary .set-bonus-stats span{font-size:12px;padding:4px 7px}.set-bonus-display:empty{display:none}.set-bonus-display h3{margin:0 0 12px;color:#ffc400;font-size:16px}.set-bonus-card{border:1px solid #3b321b;border-radius:9px;padding:12px;margin:10px 0;background:#111}.set-bonus-card.active{border-color:#1c9b56}.set-bonus-card h4{margin:0 0 6px}.set-bonus-card small{color:#aaa}.set-bonus-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.set-bonus-stats span{color:#20e45a;font-size:13px;font-weight:700;background:#101910;padding:5px 8px;border-radius:5px}
 </style>
 </head>
 <body>
@@ -675,20 +675,23 @@ function evaluateSetBonuses(){
 function renderSetBonusDisplay(){
   const host=document.getElementById("setBonusDisplay"); if(!host)return;
   matchedSetBonuses=evaluateSetBonuses();
-  if(!matchedSetBonuses.length){host.innerHTML="";return;}
-  const cards=matchedSetBonuses.map(set=>{
-    const tierRows=set.tiers.map(t=>{
-      const active=set.collected>=t.pieces;
-      const tierStats=Object.entries(t.stats||{}).filter(([k,v])=>SET_STAT_LABELS[k==="cri_dmg"?"d_cri":k]&&Number(v)!==0)
-        .map(([k,v])=>`${SET_STAT_LABELS[k==="cri_dmg"?"d_cri":k]} ${Number(v)>0?"+":""}${v}`).join(" · ");
-      return `<div class="set-bonus-tier ${active?"unlocked":"locked"}"><span>${active?"✓":"○"} Collected ${t.pieces} pieces</span><strong>${tierStats||"—"}</strong></div>`;
-    }).join("");
-    const stats=Object.entries(set.cumulative||{}).filter(([,v])=>Number(v)!==0)
-      .map(([k,v])=>`<span>${SET_STAT_LABELS[k]} ${Number(v)>0?"+":""}${v}</span>`).join("");
+  // แสดงเฉพาะเซ็ตที่ปลดล็อกโบนัสอย่างน้อยหนึ่งค่าแล้วเท่านั้น
+  // เซ็ตที่ยังสะสมไม่ถึงระดับแรก, ไม่มีค่าสเตตัส หรือถูกปิด/หมดเวลา จะไม่รบกวนหน้าจอ
+  const visibleSets=matchedSetBonuses.filter(set=>
+    set.unlocked.length>0 && Object.entries(set.cumulative||{}).some(([key,value])=>
+      !!SET_STAT_LABELS[key] && Number.isFinite(Number(value)) && Number(value)!==0
+    )
+  );
+  if(!visibleSets.length){host.innerHTML="";return;}
+  const cards=visibleSets.map(set=>{
+    const stats=Object.entries(set.cumulative||{})
+      .filter(([key,value])=>!!SET_STAT_LABELS[key] && Number.isFinite(Number(value)) && Number(value)!==0)
+      .map(([key,value])=>`<span>${SET_STAT_LABELS[key]} ${Number(value)>0?"+":""}${value}</span>`).join("");
     const progress=Math.min(100,Math.round(set.collected/Math.max(1,set.total)*100));
-    return `<article class="set-bonus-card ${set.unlocked.length?"active":""}"><h4>${escHTML(set.name)}</h4><small>${set.group} · ${set.bonus_type==="permanent"?"Permanent":"Limited Event"} · สะสม ${set.collected}/${set.total} ชิ้น</small><div class="set-bonus-progress"><i style="width:${progress}%"></i></div>${set.description?`<p>${escHTML(set.description)}</p>`:""}<div class="set-bonus-tiers">${tierRows}</div>${stats?`<div class="set-bonus-stats"><b>โบนัสรวมที่ได้รับ</b>${stats}</div>`:""}</article>`;
+    const unlockedPieces=set.unlocked.map(t=>t.pieces).join(", ");
+    return `<article class="set-bonus-card active"><div class="set-bonus-card-head"><h4>${escHTML(set.name)}</h4><small>${set.collected}/${set.total} ชิ้น</small></div><div class="set-bonus-progress"><i style="width:${progress}%"></i></div><div class="set-bonus-summary"><span>✓ ปลดล็อก ${unlockedPieces} ชิ้น</span><div class="set-bonus-stats">${stats}</div></div></article>`;
   }).join("");
-  host.innerHTML=`<h3>Set Bonus ที่ใช้งานอยู่</h3>${cards}`;
+  host.innerHTML=`<h3>Set Bonus ที่ได้รับ</h3>${cards}`;
 }
 
 function bonus(){
