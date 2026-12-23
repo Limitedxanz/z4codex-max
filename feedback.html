@@ -707,11 +707,32 @@ form.addEventListener("submit", async (event) => {
         showToast("กรุณาเลือก Level ของไอเทม", "error"); itemLevelSelect.focus(); return;
       }
       if (itemName) {
-        const { data: existingItems, error: duplicateCheckError } = await supabaseClient
-          .from("items").select("id,name").ilike("name", itemName).limit(1);
+        const itemCategory = document.getElementById("itemCategory").value;
+        const itemPart = ["Normal", "DE"].includes(itemCategory)
+          ? document.getElementById("itemPart").value
+          : null;
+
+        // Duplicate rule: same normalized name + same Category + same Item Part.
+        // The same name is allowed in a different Category or Item Part.
+        let duplicateQuery = supabaseClient
+          .from("items")
+          .select("id,name,category,item_part")
+          .ilike("name", itemName)
+          .eq("category", itemCategory);
+
+        duplicateQuery = itemPart
+          ? duplicateQuery.eq("item_part", itemPart)
+          : duplicateQuery.is("item_part", null);
+
+        const { data: existingItems, error: duplicateCheckError } =
+          await duplicateQuery.limit(1);
+
         if (duplicateCheckError) throw duplicateCheckError;
         if (existingItems && existingItems.length) {
-          showToast("มีไอเทมชื่อนี้อยู่ในฐานข้อมูลแล้ว กรุณาใช้ชื่ออื่น", "error");
+          showToast(
+            "มีไอเทมชื่อนี้อยู่แล้วใน Category และ Item Part นี้ กรุณาใช้ชื่ออื่น",
+            "error"
+          );
           itemNameInput.focus(); return;
         }
       }
