@@ -727,7 +727,11 @@ function renderSetBonusDisplay(){
     const items=missing.map(req=>`<li>${escHTML(req.item_name||req.item_part||'Unknown Item')}</li>`).join('');
     return `<article class="sb-missing-card"><div class="sb-missing-title">${escHTML(set.name)}</div><div class="sb-missing-label">รายการไอเทมที่ขาด :</div><ul>${items||'<li>ไม่มีรายการที่ขาด</li>'}</ul></article>`;
   }).join('');
-  host.innerHTML=`<button type="button" class="set-bonus-toggle" aria-expanded="true" onclick="toggleSetBonusDisplay()"><span>สเตตัสโบนัส เมื่อใส่ไอเทมครบ</span><span class="set-bonus-chevron">⌃</span></button><div class="set-bonus-body"><div class="set-bonus-grid">${cards}</div><button type="button" class="set-bonus-detail-toggle" aria-expanded="true" onclick="toggleSetBonusDetails()"><span>รายละเอียดการสะสมไอเทม</span><span class="set-bonus-detail-chevron">⌃</span></button><div class="set-bonus-detail-body"><section class="sb-progress-column"><h4>ไอเทมที่มีโบนัสแต่ยังไม่ครบ</h4>${left||'<p class="sb-empty">ไม่มีเซ็ตที่กำลังสะสม ทุกเซ็ตครบตามเงื่อนไขแล้ว</p>'}</section><section class="sb-missing-column"><h4>ไอเทมที่ยังขาด</h4>${right||'<p class="sb-empty">ไม่มีไอเทมที่ขาดแล้ว</p>'}</section></div></div>`;
+  // รายละเอียดการสะสมซ่อนไว้เป็นค่าเริ่มต้น และแสดงเฉพาะเมื่อมีเซ็ตที่เลือกไอเทมแล้วแต่ยังไม่ครบเงื่อนไข
+  const detailSection=incomplete.length>0
+    ? `<button type="button" class="set-bonus-detail-toggle" aria-expanded="false" onclick="toggleSetBonusDetails()"><span>รายละเอียดการสะสมไอเทม</span><span class="set-bonus-detail-chevron">⌄</span></button><div class="set-bonus-detail-body" hidden><section class="sb-progress-column"><h4>ไอเทมที่มีโบนัสแต่ยังไม่ครบ</h4>${left}</section><section class="sb-missing-column"><h4>ไอเทมที่ยังขาด</h4>${right}</section></div>`
+    : '';
+  host.innerHTML=`<button type="button" class="set-bonus-toggle" aria-expanded="true" onclick="toggleSetBonusDisplay()"><span>สเตตัสโบนัส เมื่อใส่ไอเทมครบ</span><span class="set-bonus-chevron">⌃</span></button><div class="set-bonus-body"><div class="set-bonus-grid">${cards}</div>${detailSection}</div>`;
 }
 
 function bonus(){
