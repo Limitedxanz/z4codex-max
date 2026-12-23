@@ -723,8 +723,11 @@ async function saveSetBonus(){
   const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
   if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
-  // Limited Event ใช้การควบคุมด้วยมือ ไม่มีวันเริ่มต้น/สิ้นสุด
-  const starts=null,ends=null;
+  // Limited Event: Admin ไม่ต้องกรอกวันเวลาเอง
+  // ส่งช่วงวันที่ครอบคลุมเพื่อให้ RPC รุ่นปัจจุบันที่บังคับ starts_at/ends_at ผ่าน validation;
+  // การเปิด/ปิดจริงควบคุมด้วย p_is_active เท่านั้น
+  const starts=type==="limited_event"?"2000-01-01T00:00:00.000Z":null;
+  const ends=type==="limited_event"?"9999-12-31T23:59:59.999Z":null;
   const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)]))})).sort((a,b)=>a.pieces-b.pieces);
   if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
   if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
