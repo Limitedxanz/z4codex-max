@@ -24,7 +24,7 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 </script>
 </head>
 <body>
-<nav class="site-nav" aria-label="Main navigation"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Admin</a><a class="nav-link" id="itemManageNav" href="item.html" hidden>Item Manage</a></div></nav>
+<nav class="site-nav" aria-label="Main navigation"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Admin</a><a class="nav-link" id="itemManageNav" href="item.html" hidden>Item Manage</a><a class="nav-link" href="item.html#setBonusManager" hidden id="setBonusNav">Set Bonus</a></div></nav>
 <main class="container">
   <section id="loginView" class="login-wrap panel">
     <div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Admin Dashboard</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
@@ -103,6 +103,7 @@ async function checkAdmin(session){
   currentRole=String(data.role||"").toLowerCase();
   const itemManageNav=$("#itemManageNav");
   if(itemManageNav) itemManageNav.hidden=!["owner","admin"].includes(currentRole);
+  if($("#setBonusNav")) $("#setBonusNav").hidden=!["owner","admin"].includes(currentRole);
   show("dashboardView");
   await Promise.all([loadSubmissions(),loadPublishedItems()]);
 }
@@ -276,7 +277,7 @@ $("#publishedQueue")?.addEventListener("click",async e=>{
   }
 });
 
-async function signOut(){await db.auth.signOut();currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;show("loginView");}
+async function signOut(){await db.auth.signOut();currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;if($("#setBonusNav"))$("#setBonusNav").hidden=true;show("loginView");}
 $("#loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const btn=$("#loginButton");btn.disabled=true;btn.textContent="กำลังเข้าสู่ระบบ...";
   const {data,error}=await db.auth.signInWithPassword({email:$("#loginEmail").value.trim(),password:$("#loginPassword").value});
@@ -457,7 +458,7 @@ $("#queue").addEventListener("click",async e=>{
   await loadSubmissions();
 });
 (async()=>{const {data,error}=await db.auth.getSession();if(error){setLoginMessage(error.message,true);return;}await checkAdmin(data.session);})();
-db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;show("loginView");}});
+db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;if($("#setBonusNav"))$("#setBonusNav").hidden=true;show("loginView");}});
 
 // Content Moderation settings and editable prohibited-word dictionary.
 const modPanel = $("#moderationPanel");

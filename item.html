@@ -109,6 +109,16 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <script>
 (function(){const host=document.createElement("div");host.className="z4-toast-host";host.setAttribute("aria-live","polite");document.addEventListener("DOMContentLoaded",()=>document.body.appendChild(host));const nativeAlert=window.alert.bind(window);window.alert=function(message){const n=document.createElement("div");n.className="z4-toast";n.textContent=String(message??"");if(/ไม่สำเร็จ|ผิดพลาด|error|failed/i.test(n.textContent))n.classList.add("error");else n.classList.add("success");(host.isConnected?host:document.body.appendChild(host)).appendChild(n);setTimeout(()=>n.remove(),3600);};})();
 </script>
+
+<style>
+#setBonusManager .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#setBonusManager label{font-size:13px;color:#e7c45c}
+#setBonusManager input,#setBonusManager select,#setBonusManager textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;background:#090909;color:#eee;border:1px solid #51421e;border-radius:7px;padding:9px}
+#setBonusManager #sbStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+#setBonusManager .sb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid #333}
+#setBonusManager .sb-row button{margin-left:6px}
+@media(max-width:700px){#setBonusManager .form-grid,#setBonusManager #sbStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <nav class="site-nav" aria-label="Main navigation">
@@ -174,6 +184,36 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
         <span class="meta" id="publishedSortStatus"></span>
       </div>
       <div id="publishedQueue" class="queue" style="margin-top:12px"><div class="loading">กำลังโหลด Published Items...</div></div>
+
+      <section class="panel" id="setBonusManager" style="margin-top:18px;border-color:#71520b">
+        <h2 style="color:#ffc400">SET BONUS MANAGER</h2>
+        <p class="muted">สร้างโบนัสเซ็ตถาวรหรือ Limited Event โดยเลือกไอเทมจาก Published Items และกำหนดเงื่อนไขแยก Normal Slot / DE Slot</p>
+        <div class="form-grid">
+          <label>ชื่อ Set Bonus<input id="sbName" type="text" placeholder="เช่น Mystic Hair Set"></label>
+          <label>ประเภทโบนัส<select id="sbType"><option value="permanent">Permanent</option><option value="limited_event">Limited Event</option></select></label>
+          <label>กลุ่มอุปกรณ์<select id="sbGroup"><option value="nm">Normal Slot</option><option value="de">DE Slot</option></select></label>
+          <label>สถานะ<select id="sbActive"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
+        </div>
+        <div id="sbSchedule" class="form-grid" hidden>
+          <label>วันและเวลาเริ่มต้น (เวลาไทย)<input id="sbStarts" type="datetime-local"></label>
+          <label>วันและเวลาสิ้นสุด (เวลาไทย)<input id="sbEnds" type="datetime-local"></label>
+        </div>
+        <label style="display:block;margin:10px 0">รายละเอียด<textarea id="sbDescription" rows="2" placeholder="รายละเอียด Set Bonus (ไม่บังคับ)"></textarea></label>
+        <label style="display:block;margin:10px 0">เลือกไอเทมที่ต้องใส่ให้ครบ <span class="muted">เลือกได้หลายชิ้น แต่ต้องไม่ซ้ำ Item Part</span>
+          <select id="sbRequirements" multiple size="8" style="width:100%;min-height:170px"></select>
+        </label>
+        <h3>Piece Count Bonus (โบนัสสะสมตามจำนวนชิ้น)</h3>
+        <p class="muted">กำหนดจำนวนชิ้นและ Ability ของแต่ละระดับ โดยโบนัสทุกระดับที่ปลดล็อกจะนำมาบวกสะสมกัน</p>
+        <div id="sbTiers" style="display:grid;gap:10px"></div>
+        <button class="btn secondary" id="sbAddTier" type="button" style="margin-top:8px">+ เพิ่มระดับจำนวนชิ้น</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn" id="sbSave" type="button">บันทึก Set Bonus</button>
+          <button class="btn secondary" id="sbCancel" type="button">ล้างแบบฟอร์ม</button>
+        </div>
+        <p class="muted" id="sbMessage" aria-live="polite"></p>
+        <h3 style="margin-top:20px">รายการ Set Bonus</h3>
+        <div id="sbList"><div class="loading">กำลังโหลด Set Bonus...</div></div>
+      </section>
       <div class="notice">การบันทึกและลบใช้ SQL RPC ที่ตรวจสอบสิทธิ์ Owner/Admin ภายในฐานข้อมูลทุกครั้ง การลบไอเทมจะลบข้อมูลที่เชื่อมโยงตาม Foreign Key และพยายามลบไฟล์รูปใน Storage หลังลบข้อมูลสำเร็จ</div>
     </section>
 </main>
@@ -647,6 +687,66 @@ $("#addSheetBody")?.addEventListener("click",async e=>{
   }
 });
 
+
+// Set Bonus Manager: writes only through Owner/Admin SECURITY DEFINER RPCs.
+let editingSetBonusId=null;
+const SB_FIELDS=[["Hit Atk","hit_atk"],["Grip Atk","grip_atk"],["Team Atk","team_atk"],["Double Atk","double_atk"],["Special Atk","special_atk"],["Hit Def","hit_def"],["Grip Def","grip_def"],["Team Def","team_def"],["Double Def","double_def"],["Special Def","special_def"],["HP","hp"],["SP","sp"],["Cri","cri"],["Cri Dmg","d_cri"]];
+let sbTierDraft=[];
+function renderSbTiers(){
+  const root=$("#sbTiers");if(!root)return;
+  root.innerHTML=sbTierDraft.map((tier,i)=>`<section class="panel sb-tier-row" data-tier-index="${i}" style="padding:12px;border:1px solid #6b5015"><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><strong style="color:#ffc400">ระดับโบนัส ${i+1}</strong><label style="max-width:180px">จำนวนชิ้นที่ต้องสะสม<input type="number" min="1" max="30" step="1" data-tier-pieces="${i}" value="${tier.pieces}"></label><button class="btn small danger" type="button" data-tier-remove="${i}" ${sbTierDraft.length<=1?"disabled":""}>ลบระดับ</button></div><div class="form-grid">${SB_FIELDS.map(([label,key])=>`<label>${label}<input type="number" step="${["cri","d_cri"].includes(key)?"0.1":"1"}" data-tier-stat="${i}:${key}" value="${Number(tier.stats?.[key]??0)}"></label>`).join("")}</div></section>`).join("");
+}
+function addSbTier(pieces=3,stats={}){sbTierDraft.push({pieces,stats:{...stats}});renderSbTiers();}
+function buildSetBonusForm(){
+  $("#sbType").addEventListener("change",()=>{$("#sbSchedule").hidden=$("#sbType").value!=="limited_event";});
+  $("#sbGroup").addEventListener("change",populateSetBonusItems);
+  $("#sbAddTier").addEventListener("click",()=>{const max=Math.max(0,...sbTierDraft.map(t=>Number(t.pieces)||0));addSbTier(max+3);});
+  $("#sbTiers").addEventListener("input",e=>{const p=e.target.dataset.tierPieces;if(p!==undefined)sbTierDraft[Number(p)].pieces=Number(e.target.value);const raw=e.target.dataset.tierStat;if(raw){const [i,key]=raw.split(":");sbTierDraft[Number(i)].stats[key]=Number(e.target.value||0);}});
+  $("#sbTiers").addEventListener("click",e=>{const b=e.target.closest("[data-tier-remove]");if(!b||sbTierDraft.length<=1)return;sbTierDraft.splice(Number(b.dataset.tierRemove),1);renderSbTiers();});
+  addSbTier(3);populateSetBonusItems();
+}
+function populateSetBonusItems(){
+  const prefix=$("#sbGroup").value;
+  const rows=publishedItems.filter(x=>String(x.item_part||"").startsWith(prefix+"_"));
+  $("#sbRequirements").innerHTML=rows.map(x=>`<option value="${escapeHtml(x.id)}" data-part="${escapeHtml(x.item_part)}">${escapeHtml(x.item_part)} · ${escapeHtml(x.name)}</option>`).join("");
+}
+function localDateTimeToISO(value){if(!value)return null;const d=new Date(value);if(!Number.isFinite(d.getTime()))return null;return d.toISOString();}
+function resetSetBonusForm(){
+  editingSetBonusId=null;["sbName","sbDescription","sbStarts","sbEnds"].forEach(id=>$("#"+id).value="");
+  $("#sbType").value="permanent";$("#sbGroup").value="nm";$("#sbActive").value="true";$("#sbSchedule").hidden=true;$("#sbRequirements").selectedIndex=-1;
+  sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึก Set Bonus";$("#sbMessage").textContent="";populateSetBonusItems();
+}
+async function loadSetBonusManager(){
+  if(!canManagePublished())return;const host=$("#sbList");if(!host)return;host.innerHTML='<div class="loading">กำลังโหลด...</div>';
+  const {data,error}=await db.from("item_set_bonuses").select("id,name,description,bonus_type,starts_at,ends_at,stats,is_active,created_at").order("created_at",{ascending:false});
+  if(error){host.innerHTML=`<div class="empty error">${escapeHtml(error.message)}</div>`;return;}
+  host.innerHTML=(data||[]).map(x=>`<div class="sb-row"><div><strong>${escapeHtml(x.name)}</strong><br><small>${x.bonus_type==="permanent"?"Permanent":"Limited Event"} · ${(x.stats?.tiers||[]).length} ระดับ · ${x.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</small></div><div><button class="btn small" type="button" data-sb-edit="${x.id}">แก้ไข</button><button class="btn small danger" type="button" data-sb-delete="${x.id}">ลบ</button></div></div>`).join("")||'<div class="empty">ยังไม่มี Set Bonus</div>';host._rows=data||[];
+}
+async function saveSetBonus(){
+  if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+  const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
+  if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
+  if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
+  const starts=type==="limited_event"?localDateTimeToISO($("#sbStarts").value):null,ends=type==="limited_event"?localDateTimeToISO($("#sbEnds").value):null;
+  if(type==="limited_event"&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){alert("กรุณากำหนดวันเวลาเริ่มต้นและสิ้นสุดให้ถูกต้อง");return;}
+  const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)]))})).sort((a,b)=>a.pieces-b.pieces);
+  if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
+  if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
+  const requirements=selected.map(o=>({item_id:o.value,item_part:o.dataset.part}));
+  const {data,error}=await db.rpc("admin_save_item_set_bonus",{p_id:editingSetBonusId,p_name:name,p_description:$("#sbDescription").value.trim(),p_bonus_type:type,p_starts_at:starts,p_ends_at:ends,p_stats:{tiers},p_requirements:requirements,p_is_active:$("#sbActive").value==="true"});
+  if(error){alert("บันทึก Set Bonus ไม่สำเร็จ: "+error.message);return;}alert("บันทึก Set Bonus สำเร็จ");resetSetBonusForm();await loadSetBonusManager();
+}
+$("#sbSave")?.addEventListener("click",saveSetBonus);$("#sbCancel")?.addEventListener("click",resetSetBonusForm);
+$("#sbList")?.addEventListener("click",async e=>{
+  const edit=e.target.closest("[data-sb-edit]");
+  if(edit){const row=($("#sbList")._rows||[]).find(x=>x.id===edit.dataset.sbEdit);if(!row)return;const {data:reqs,error}=await db.from("item_set_bonus_requirements").select("item_id,item_part").eq("set_bonus_id",row.id);if(error){alert(error.message);return;}
+    editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbSchedule").hidden=row.bonus_type!=="limited_event";$("#sbStarts").value=row.starts_at?new Date(row.starts_at).toISOString().slice(0,16):"";$("#sbEnds").value=row.ends_at?new Date(row.ends_at).toISOString().slice(0,16):"";$("#sbActive").value=String(!!row.is_active);
+    const group=(reqs||[]).every(x=>x.item_part.startsWith("de_"))?"de":"nm";$("#sbGroup").value=group;populateSetBonusItems();const ids=new Set((reqs||[]).map(x=>x.item_id));[...$("#sbRequirements").options].forEach(o=>o.selected=ids.has(o.value));
+    const stored=Array.isArray(row.stats?.tiers)?row.stats.tiers: [{pieces:(reqs||[]).length,stats:row.stats||{}}];sbTierDraft=stored.map(t=>({pieces:Number(t.pieces)||1,stats:{...(t.stats||{})}}));if(!sbTierDraft.length)sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึกการแก้ไข";$("#sbMessage").textContent="กำลังแก้ไข "+row.name;$("#setBonusManager").scrollIntoView({behavior:"smooth",block:"start"});return;
+  }
+  const del=e.target.closest("[data-sb-delete]");if(del){if(!confirm("ยืนยันลบ Set Bonus นี้?"))return;const {error}=await db.rpc("admin_delete_item_set_bonus",{p_id:del.dataset.sbDelete});if(error){alert("ลบไม่สำเร็จ: "+error.message);return;}alert("ลบ Set Bonus แล้ว");await loadSetBonusManager();}
+});
+
 function showAccess(message, denied=false){
   $("#accessState").hidden=false;
   $("#accessState").innerHTML=denied
@@ -668,6 +768,8 @@ async function authorizeItemManager(session){
   $("#publishedManager").hidden=false;
   buildNewItemForm();
   await loadPublishedItems();
+  buildSetBonusForm();
+  await loadSetBonusManager();
 }
 (async()=>{
   const {data,error}=await db.auth.getSession();

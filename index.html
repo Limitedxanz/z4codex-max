@@ -285,6 +285,13 @@ body{
   .wrap > .ab { padding: 10px 8px; }
 }
 
+
+.set-bonus-progress{height:5px;background:#292929;border-radius:9px;overflow:hidden;margin:8px 0}.set-bonus-progress i{display:block;height:100%;background:#19d83b}.set-bonus-tiers{display:grid;gap:5px;margin-top:8px}.set-bonus-tier{display:flex;justify-content:space-between;gap:10px;padding:6px 9px;border-radius:6px;font-size:12px}.set-bonus-tier.unlocked{color:#16df3b;background:rgba(20,210,50,.09)}.set-bonus-tier.locked{color:#777;background:rgba(120,120,120,.08)}.set-bonus-tier strong{font-weight:700}.set-bonus-stats{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+</style>
+
+<style>
+.set-bonus-display{margin:14px 0;padding:14px;border:1px solid #49370b;border-radius:12px;background:rgba(10,10,10,.82);color:#eee}
+.set-bonus-display:empty{display:none}.set-bonus-display h3{margin:0 0 12px;color:#ffc400;font-size:16px}.set-bonus-card{border:1px solid #3b321b;border-radius:9px;padding:12px;margin:10px 0;background:#111}.set-bonus-card.active{border-color:#1c9b56}.set-bonus-card h4{margin:0 0 6px}.set-bonus-card small{color:#aaa}.set-bonus-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.set-bonus-stats span{color:#20e45a;font-size:13px;font-weight:700;background:#101910;padding:5px 8px;border-radius:5px}
 </style>
 </head>
 <body>
@@ -326,6 +333,7 @@ body{
     </div>
     <div id="customSets"></div>
   </section>
+  <section id="setBonusDisplay" class="set-bonus-display" aria-live="polite"></section>
   <div id="msg"></div>
   <p class="note">กด Save Data เพื่อบันทึกข้อมูล หากไม่ได้ทำการบันทึกเมื่อเข้าเว็บมาใหม่ข้อมูลที่ตั้งไว้จะถูก Reset ทั้งหมด</p>
 </main>
@@ -607,6 +615,82 @@ function orbValue(it, target){
   }
   return 0;
 }
+
+// Set Bonus: separate matching for Normal Slot (nm_*) and DE Slot (de_*).
+let activeSetBonuses = [];
+let matchedSetBonuses = [];
+const SET_STAT_LABELS = {hit_atk:"Hit Atk",grip_atk:"Grip Atk",team_atk:"Team Atk",double_atk:"Double Atk",special_atk:"Special Atk",hit_def:"Hit Def",grip_def:"Grip Def",team_def:"Team Def",double_def:"Double Def",special_def:"Special Def",hp:"HP",sp:"SP",cri:"Cri",d_cri:"Cri Dmg",cri_dmg:"Cri Dmg"};
+async function loadSetBonuses(){
+  try{
+    const {data:sets,error}=await supabaseItemsClient.from("item_set_bonuses")
+      .select("id,name,description,bonus_type,starts_at,ends_at,stats,is_active")
+      .eq("is_active",true);
+    if(error) throw error;
+    const ids=(sets||[]).map(x=>x.id);
+    if(!ids.length){activeSetBonuses=[];render();return;}
+    const {data:reqs,error:reqError}=await supabaseItemsClient.from("item_set_bonus_requirements")
+      .select("set_bonus_id,item_id,item_part").in("set_bonus_id",ids);
+    if(reqError) throw reqError;
+    const now=Date.now();
+    activeSetBonuses=(sets||[]).filter(x=>x.bonus_type==="permanent" ||
+      (x.starts_at && x.ends_at && now>=Date.parse(x.starts_at) && now<Date.parse(x.ends_at)))
+      .map(x=>({...x,requirements:(reqs||[]).filter(r=>r.set_bonus_id===x.id)}));
+    render();
+  }catch(err){
+    console.warn("Set Bonus load failed:",err);
+    const host=document.getElementById("setBonusDisplay");
+    if(host) host.innerHTML='<small>ไม่สามารถโหลด Set Bonus ได้ในขณะนี้</small>';
+  }
+}
+function evaluateSetBonuses(){
+  const result=[];
+  const selectedNormal=new Set(Object.values(normalPicked||{}).filter(Boolean).map(x=>String(x.id)));
+  const selectedDE=new Set(Object.values(picked||{}).filter(Boolean).map(x=>String(x.id)));
+  for(const set of activeSetBonuses){
+    const reqs=set.requirements||[];
+    if(!reqs.length) continue;
+    const isNormal=reqs.every(r=>String(r.item_part||"").startsWith("nm_"));
+    const isDE=reqs.every(r=>String(r.item_part||"").startsWith("de_"));
+    if(!isNormal&&!isDE) continue;
+    const selected=isNormal?selectedNormal:selectedDE;
+    const collected=reqs.filter(r=>selected.has(String(r.item_id))).length;
+    const tiers=Array.isArray(set.stats?.tiers)&&set.stats.tiers.length
+      ? set.stats.tiers.map(t=>({pieces:Number(t.pieces)||0,stats:t.stats||{}})).filter(t=>t.pieces>0).sort((a,b)=>a.pieces-b.pieces)
+      : [{pieces:reqs.length,stats:set.stats||{}}];
+    const cumulative={};
+    const unlocked=[];
+    for(const tier of tiers){
+      if(collected>=tier.pieces){
+        unlocked.push(tier);
+        for(const [key,value] of Object.entries(tier.stats||{})){
+          const target=key==="cri_dmg"?"d_cri":key;
+          if(SET_STAT_LABELS[target]) cumulative[target]=(cumulative[target]||0)+n(value);
+        }
+      }
+    }
+    result.push({...set,group:isNormal?"Normal Slot":"DE Slot",collected,total:reqs.length,tiers,unlocked,cumulative});
+  }
+  return result;
+}
+function renderSetBonusDisplay(){
+  const host=document.getElementById("setBonusDisplay"); if(!host)return;
+  matchedSetBonuses=evaluateSetBonuses();
+  if(!matchedSetBonuses.length){host.innerHTML="";return;}
+  const cards=matchedSetBonuses.map(set=>{
+    const tierRows=set.tiers.map(t=>{
+      const active=set.collected>=t.pieces;
+      const tierStats=Object.entries(t.stats||{}).filter(([k,v])=>SET_STAT_LABELS[k==="cri_dmg"?"d_cri":k]&&Number(v)!==0)
+        .map(([k,v])=>`${SET_STAT_LABELS[k==="cri_dmg"?"d_cri":k]} ${Number(v)>0?"+":""}${v}`).join(" · ");
+      return `<div class="set-bonus-tier ${active?"unlocked":"locked"}"><span>${active?"✓":"○"} Collected ${t.pieces} pieces</span><strong>${tierStats||"—"}</strong></div>`;
+    }).join("");
+    const stats=Object.entries(set.cumulative||{}).filter(([,v])=>Number(v)!==0)
+      .map(([k,v])=>`<span>${SET_STAT_LABELS[k]} ${Number(v)>0?"+":""}${v}</span>`).join("");
+    const progress=Math.min(100,Math.round(set.collected/Math.max(1,set.total)*100));
+    return `<article class="set-bonus-card ${set.unlocked.length?"active":""}"><h4>${escHTML(set.name)}</h4><small>${set.group} · ${set.bonus_type==="permanent"?"Permanent":"Limited Event"} · สะสม ${set.collected}/${set.total} ชิ้น</small><div class="set-bonus-progress"><i style="width:${progress}%"></i></div>${set.description?`<p>${escHTML(set.description)}</p>`:""}<div class="set-bonus-tiers">${tierRows}</div>${stats?`<div class="set-bonus-stats"><b>โบนัสรวมที่ได้รับ</b>${stats}</div>`:""}</article>`;
+  }).join("");
+  host.innerHTML=`<h3>Set Bonus ที่ใช้งานอยู่</h3>${cards}`;
+}
+
 function bonus(){
   const b = {hit_atk:0,grip_atk:0,team_atk:0,double_atk:0,special_atk:0,
     hit_def:0,grip_def:0,team_def:0,double_def:0,special_def:0,hp:0,sp:0,cri:0,d_cri:0};
@@ -669,6 +753,13 @@ function bonus(){
   if(vipActive){
     for(const key of ["hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def"]) b[key] += 30;
   }
+  // Apply cumulative piece-count tiers for each Set Bonus.
+  matchedSetBonuses=evaluateSetBonuses();
+  for(const set of matchedSetBonuses){
+    for(const [key,value] of Object.entries(set.cumulative||{})){
+      if(Object.prototype.hasOwnProperty.call(b,key)) b[key]+=n(value);
+    }
+  }
   for(const set of customSets){
     for(const [,key] of CUSTOM_FIELDS) b[key] += n(set.stats && set.stats[key]);
   }
@@ -707,6 +798,7 @@ function renderCustomSets(){
 
 function renderPanel(){
   const b = bonus();
+  renderSetBonusDisplay();
   const rowsHTML = rows => rows.map(([label,key,u]) => {
     const add = b[key], total = n(base[key]) + add;
     if(editing) return `<div class="st"><span class="nm2">${label}</span><input type="number" step="any" data-b="${key}" value="${base[key]}"></div>`;
@@ -954,6 +1046,7 @@ $("#file").onchange = async e => {
 };
 render();
 renderCustomSets();
+loadSetBonuses();
 // บันทึกอัตโนมัติเมื่อหน้าเว็บกำลังถูกปิดหรือรีเฟรช
 window.addEventListener("beforeunload", persistState);
 </script>
