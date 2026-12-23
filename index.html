@@ -721,9 +721,6 @@ async function fillSetBonusItems(setId){
     say(skipped.length?"ไม่สามารถเติมไอเทมได้: "+skipped.join(", "):"ไม่มีไอเทมที่สามารถเติมได้");
     return;
   }
-  const confirmText=`ต้องการดึงไอเทมที่ขาด ${plan.length} ชิ้นมาใส่ใน ${set.group} ใช่หรือไม่?`+
-    (skipped.length?"\\n\\nข้าม "+skipped.length+" รายการ เนื่องจากช่องไม่ว่างหรือไม่รองรับ":"");
-  if(!confirm(confirmText))return;
   let added=0;
   try{
     for(const entry of plan){
