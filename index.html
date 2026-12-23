@@ -95,6 +95,14 @@ td img{width:46px;height:46px;border:2px solid #c9a227;border-radius:4px;object-
 .wrap{grid-template-columns:1fr;max-width:1000px}
 .ab{padding:12px 14px}
 .ab-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+/* VIP status control */
+.vip-status-control{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(255,190,0,.35);border-radius:12px;background:rgba(255,190,0,.045)}
+.vip-status-control button{display:flex;align-items:center;gap:10px;border:1px solid #6b551f;border-radius:10px;background:#17130c;color:#f5c34a;padding:6px 12px;cursor:pointer;font-weight:800}
+.vip-status-control img{width:58px;height:68px;object-fit:contain;display:block}
+.vip-status-control .vip-state{font-size:12px;color:#aaa;min-width:72px}
+.vip-status-control button[aria-pressed="true"]{border-color:#f5b400;box-shadow:0 0 14px #ffb30055}
+@media(max-width:900px){.vip-status-control{padding:7px}.vip-status-control img{width:44px;height:52px}}
+
 .ab-top h2{flex:0 0 34%;margin:0;padding:12px 0;border:0;border-bottom:1px solid var(--line);font-size:18px}
 .ab-top .red{margin-left:auto}
 .ab-btns{display:flex;gap:12px;flex-wrap:wrap}
@@ -330,6 +338,13 @@ body{
     </div>
     <button class="btn red" id="reset" type="button"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>Clear All</span></button>
   </div>
+  <div class="vip-status-control">
+    <button id="vipToggle" type="button" aria-pressed="false" aria-label="VIP Status: Deactive">
+      <img id="vipBadge" src="img/vip-deactive.png" alt="VIP Status Deactive">
+      <span id="vipToggleLabel">VIP Status</span>
+    </button>
+    <span class="vip-state" id="vipStateText">Deactive · +0</span>
+  </div>
   <div id="panel"></div>
   <div class="ab-bot">
     <div class="lvl" id="lvl"></div>
@@ -419,6 +434,8 @@ const TILES = {
 const iconOf = k => `<span class="ic-wrap"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true">${ICONS[k.replace(/\d+$/,"")] || ICONS.orb}</svg><span class="plus">+</span></span>`;
 const cache = {};
 let picked = {}, extra = {}, normalPicked = {}, normalExtra = {}, base = {...DEF_BASE}, level = 55, editing = false, cur = null;
+// VIP is intentionally session-only and always starts Deactive.
+let vipActive = false;
 const $ = s => document.querySelector(s);
 const n = v => Number(v) || 0;
 const escHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -648,6 +665,10 @@ function bonus(){
   delete b._a_atk;
   delete b._a_def;
 
+  // VIP bonus: +30 to each of the five Attack and five Defense stats.
+  if(vipActive){
+    for(const key of ["hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def"]) b[key] += 30;
+  }
   for(const set of customSets){
     for(const [,key] of CUSTOM_FIELDS) b[key] += n(set.stats && set.stats[key]);
   }
@@ -700,6 +721,15 @@ function renderPanel(){
     `<div class="grp"><h3>${atkG[0]}</h3>${rowsHTML(atkG[1])}</div>` +
     `<div class="grp"><h3>${defG[0]}</h3>${rowsHTML(defG[1])}</div>` +
     `<div class="grp"><h3>${hpG[0]}</h3>${rowsHTML(hpG[1])}<h3 class="sub">${otherG[0]}</h3>${rowsHTML(otherG[1])}</div>`;
+  const vipButton = $("#vipToggle");
+  if(vipButton){
+    vipButton.setAttribute("aria-pressed", vipActive ? "true" : "false");
+    vipButton.setAttribute("aria-label", "VIP Status: " + (vipActive ? "Active" : "Deactive"));
+    $("#vipBadge").src = vipActive ? "img/vip-active.png" : "img/vip-deactive.png";
+    $("#vipBadge").alt = "VIP Status " + (vipActive ? "Active" : "Deactive");
+    $("#vipStateText").textContent = vipActive ? "Active · +30 ATK/DEF" : "Deactive · +0";
+    $("#vipToggleLabel").textContent = vipActive ? "VIP Active" : "VIP Deactive";
+  }
   $("#editTxt").textContent = editing ? "Done" : "Edit Stats";
   $("#edit").classList.toggle("on", editing);
  
@@ -894,13 +924,18 @@ $("#dlg").addEventListener("click", e => { if(e.target.id === "dlg") e.target.cl
 
 const say = t => { $("#msg").textContent = t; };
 $("#edit").onclick = () => { editing = !editing; renderPanel(); };
+$("#vipToggle")?.addEventListener("click", () => {
+  vipActive = !vipActive;
+  renderPanel();
+  say(vipActive ? "เปิดใช้งาน VIP: เพิ่ม Attack และ Defense อย่างละ 30 แล้ว" : "ปิด VIP แล้ว: นำโบนัส +30 ออกแล้ว");
+});
 $("#save").onclick = () => {
   if(persistState()) say("บันทึกข้อมูลแล้ว");
   else say("บันทึกไม่สำเร็จ เบราว์เซอร์ไม่อนุญาตให้เก็บข้อมูล");
 };
 $("#reset").onclick = () => {
   if(!confirm("ล้างไอเทมและตัวเลขที่กรอกทั้งหมด?")) return;
-  picked = {}; extra = {}; normalPicked = {}; normalExtra = {}; base = {...DEF_BASE}; level = 55; editing = false;
+  picked = {}; extra = {}; normalPicked = {}; normalExtra = {}; base = {...DEF_BASE}; level = 55; editing = false; vipActive = false;
   customSets = [{id:1,name:"Custom Set #1",stats:emptyCustomStats()}]; nextCustomId = 2;
   try { localStorage.removeItem(STORE_KEY); } catch(e){}
   say(""); render(); renderCustomSets();
@@ -929,8 +964,8 @@ window.addEventListener("beforeunload", persistState);
     position: fixed;
     top: 12px;
     left: 12px;
-    width: min(300px, calc(100vw - 24px));
-    max-height: min(400px, calc(100vh - 24px));
+    width: min(245px, calc(100vw - 24px));
+    max-height: min(310px, calc(100vh - 24px));
     z-index: 100000;
     border: 1px solid rgba(255, 190, 0, .72);
     border-radius: 14px;
@@ -1213,7 +1248,7 @@ window.addEventListener("beforeunload", persistState);
     right: clamp(12px, 1.4vw, 26px);
     bottom: 10px;
     z-index: 90000;
-    width: clamp(170px, 15vw, 255px);
+    width: clamp(105px, 9vw, 150px);
     pointer-events: none;
     user-select: none;
   }
@@ -1235,13 +1270,13 @@ window.addEventListener("beforeunload", persistState);
     display: block;
     width: 100%;
     height: auto;
-    max-height: min(52vh, 560px);
+    max-height: min(30vh, 300px);
     object-fit: contain;
     object-position: center bottom;
   }
 
   /* Hide the complete image before it can overlap the main planner. */
-  @media (max-width: 1450px), (max-height: 760px) {
+  @media (max-width: 1100px), (max-height: 680px) {
     #z4DonateNpcWidget { display: none !important; }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -227,6 +227,13 @@ body{
 
 #itemLevel{font-weight:700}#itemLevel option[value="Medium"]{color:#fff}#itemLevel option[value="High"]{color:#3498ff}#itemLevel option[value="Unique"]{color:#b56bff}#itemLevel option[value="Rare"]{color:#ffe033}#itemLevel option[value="Legend"]{color:#ff9a32}#itemLevel option[value="Ultimate"]{color:#ff78c8}#itemLevel option[value="Mystic"]{color:#55e6dc}
 </style>
+<style>
+.z4-toast-host{position:fixed;top:18px;right:18px;z-index:200000;display:grid;gap:8px;pointer-events:none}
+.z4-toast{max-width:min(360px,calc(100vw - 32px));padding:11px 15px;border-radius:10px;background:#171717;color:#fff;border:1px solid #8a6517;box-shadow:0 8px 28px #0009;font-size:13px;animation:z4ToastIn .18s ease-out}
+.z4-toast.success{border-color:#1d9b68}.z4-toast.error{border-color:#d34a42}
+@keyframes z4ToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.z4-toast-host{top:8px;right:8px;left:8px}.z4-toast{max-width:none}}
+</style>
 </head>
 <body>
 <nav class="site-nav" aria-label="Main navigation">
@@ -407,6 +414,14 @@ const supabaseClient = supabaseConfigured
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
+const toastHost = document.createElement("div");
+toastHost.className = "z4-toast-host";
+toastHost.setAttribute("aria-live", "polite");
+document.body.appendChild(toastHost);
+function showToast(message, type="success"){
+  const node=document.createElement("div"); node.className="z4-toast "+type; node.textContent=String(message||"");
+  toastHost.appendChild(node); window.setTimeout(()=>node.remove(),3500);
+}
 const form = document.getElementById("feedbackForm");
 const modeFeedback = document.getElementById("modeFeedback");
 const modeAddItem = document.getElementById("modeAddItem");
@@ -625,13 +640,22 @@ form.addEventListener("submit", async (event) => {
   if (!supabaseClient) {
     const detail = "ยังไม่ได้เชื่อมต่อ Supabase: กรุณาตรวจสอบ Project URL และ Publishable Key";
     statusBox.textContent = detail;
-    showSubmitResult(false, detail);
+    showToast(detail, "error");
+    showToast(detail, "error");
     return;
   }
 
   const addItem = currentMode() === "add_item";
   const files = Array.from(imageInput.files || []);
   if (addItem) {
+    const requiredCategory = document.getElementById("itemCategory").value;
+    if (["Normal","DE"].includes(requiredCategory) && !itemLevelSelect.value) {
+      showToast("กรุณาเลือก Level ของไอเทม", "error"); itemLevelSelect.focus(); return;
+    }
+    if (["Normal","DE"].includes(requiredCategory) && abilityInputs.some(input => input.value.trim() === "")) {
+      showToast("กรุณากรอก Ability ให้ครบทุกช่อง (ใส่ 0 ได้หากไม่มีค่า)", "error");
+      abilityInputs.find(input => input.value.trim() === "")?.focus(); return;
+    }
     abilityInputs.forEach(input => {
       if (input.value.trim() === "" || input.value === ".") {
         input.value = "0";
@@ -651,7 +675,7 @@ form.addEventListener("submit", async (event) => {
   if (addItem && files.length === 0) {
     const detail = "กรุณาแนบรูปภาพไอเทมอย่างน้อย 1 รูป";
     statusBox.textContent = detail;
-    showSubmitResult(false, detail);
+    showToast(detail, "error");
     return;
   }
 
@@ -676,6 +700,22 @@ form.addEventListener("submit", async (event) => {
     if (moderationError) throw new Error("ตรวจสอบเนื้อหาไม่สำเร็จ: " + moderationError.message);
     if (moderation?.decision === "blocked") throw new Error(moderation.reason || "เนื้อหาไม่ผ่านการตรวจสอบ กรุณาแก้ไขก่อนส่ง");
     if (moderation?.decision !== "passed" && moderation?.decision !== "review") throw new Error(moderation?.error || "ไม่สามารถยืนยันผลการตรวจสอบเนื้อหาได้");
+    if (addItem) {
+      const category = document.getElementById("itemCategory").value;
+      const itemName = itemNameInput.value.trim();
+      if (["Normal","DE"].includes(category) && !itemLevelSelect.value) {
+        showToast("กรุณาเลือก Level ของไอเทม", "error"); itemLevelSelect.focus(); return;
+      }
+      if (itemName) {
+        const { data: existingItems, error: duplicateCheckError } = await supabaseClient
+          .from("items").select("id,name").ilike("name", itemName).limit(1);
+        if (duplicateCheckError) throw duplicateCheckError;
+        if (existingItems && existingItems.length) {
+          showToast("มีไอเทมชื่อนี้อยู่ในฐานข้อมูลแล้ว กรุณาใช้ชื่ออื่น", "error");
+          itemNameInput.focus(); return;
+        }
+      }
+    }
     if (addItem) uploadedPaths = await uploadItemImages(files);
 
     const payload = {
@@ -722,12 +762,12 @@ form.addEventListener("submit", async (event) => {
     modeAddItem.checked = true;
     statusBox.textContent = "";
     updateMode();
-    showSubmitResult(true, moderation?.decision === "review" ? "ส่งข้อมูลแล้ว แต่มีข้อความที่ต้องให้ Admin ตรวจสอบก่อนอนุมัติ" : "");
+    showToast(moderation?.decision === "review" ? "ส่งข้อมูลแล้ว และรอ Admin ตรวจสอบ" : "ส่งข้อมูลเรียบร้อยแล้ว", "success");
   } catch (error) {
     console.error("Supabase submission error:", error);
     const detail = error && error.message ? error.message : String(error || "ไม่ทราบสาเหตุ");
     statusBox.textContent = "ส่งข้อมูลล้มเหลว! " + detail;
-    showSubmitResult(false, detail);
+    showToast(detail, "error");
   } finally {
     submitButton.disabled = false;
     updateMode();
@@ -747,8 +787,8 @@ updateMode();
     opacity: 1 !important;
     top: 12px;
     left: 12px;
-    width: min(300px, calc(100vw - 24px));
-    max-height: min(400px, calc(100vh - 24px));
+    width: min(245px, calc(100vw - 24px));
+    max-height: min(310px, calc(100vh - 24px));
     z-index: 100000 !important;
     border: 1px solid rgba(255,190,0,.72);
     border-radius: 14px;
