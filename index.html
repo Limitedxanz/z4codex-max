@@ -704,14 +704,17 @@ function setBonusStatsHTML(stats){
 }
 function renderSetBonusDisplay(){
   const host=document.getElementById('setBonusDisplay');if(!host)return;
+  // Keep all evaluated sets for stat calculation, but only display sets
+  // where the player has selected at least one required item.
   matchedSetBonuses=evaluateSetBonuses();
-  if(!matchedSetBonuses.length){host.innerHTML='';return;}
-  const cards=matchedSetBonuses.map(set=>{
+  const visibleSetBonuses=matchedSetBonuses.filter(set=>set.collected>0);
+  if(!visibleSetBonuses.length){host.innerHTML='';return;}
+  const cards=visibleSetBonuses.map(set=>{
     const type=set.bonus_type==='limited_event'?'<span class="set-bonus-type event">Limited Event</span>':'<span class="set-bonus-type permanent">Permanent</span>';
     const tiers=set.tiers.map(t=>`<div class="sb-overview-tier"><small>โบนัส ${t.pieces} ชิ้น</small><div class="set-bonus-stats">${setBonusStatsHTML(t.stats)}</div></div>`).join('');
     return `<article class="set-bonus-card"><div class="sb-overview-name">${escHTML(set.name)}</div>${type}<div class="set-bonus-piece-count">${escHTML(set.group)} · ต้องใส่ ${set.total} ชิ้น</div>${tiers}</article>`;
   }).join('');
-  const incomplete=matchedSetBonuses.filter(set=>set.collected<set.total);
+  const incomplete=visibleSetBonuses.filter(set=>set.collected<set.total);
   const left=incomplete.map(set=>{
     const next=set.tiers.find(t=>set.collected<t.pieces)||set.tiers[set.tiers.length-1];
     const progress=Math.min(100,Math.round(set.collected/Math.max(1,set.total)*100));
