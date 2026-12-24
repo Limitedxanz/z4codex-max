@@ -1,8 +1,9 @@
 <!DOCTYPE html>
+
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Z4 CODEX - Item Manage</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -109,7 +110,6 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <script>
 (function(){const host=document.createElement("div");host.className="z4-toast-host";host.setAttribute("aria-live","polite");document.addEventListener("DOMContentLoaded",()=>document.body.appendChild(host));const nativeAlert=window.alert.bind(window);window.alert=function(message){const n=document.createElement("div");n.className="z4-toast";n.textContent=String(message??"");if(/ไม่สำเร็จ|ผิดพลาด|error|failed/i.test(n.textContent))n.classList.add("error");else n.classList.add("success");(host.isConnected?host:document.body.appendChild(host)).appendChild(n);setTimeout(()=>n.remove(),3600);};})();
 </script>
-
 <style>
 #setBonusManager .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #setBonusManager label{font-size:13px;color:#e7c45c}
@@ -121,101 +121,66 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 </style>
 </head>
 <body>
-<nav class="site-nav" aria-label="Main navigation">
-  <a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a>
-  <div class="nav-links">
-    <a class="nav-link" href="index.html">Home</a>
-    <a class="nav-link" href="feedback.html">Feedback</a>
-    <a class="nav-link" href="admin.html">Admin</a>
-    <a class="nav-link active" href="item.html">Item Manage</a>
-  </div>
+<nav aria-label="Main navigation" class="site-nav">
+<a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a>
+<div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="item.html">Item Manage</a><a class="nav-link" href="bonus-set.html">Bonus Set</a><a class="nav-link" href="admin.html">Admin</a></div>
 </nav>
 <main class="container">
-  <div id="accessState" style="margin:24px 0">
-    <div class="panel"><div class="loading">กำลังตรวจสอบสิทธิ์ Owner/Admin...</div></div>
-  </div>
-  <section class="panel" id="publishedManager" style="margin:24px 0">
-      <div class="topbar">
-        <div><div class="eyebrow">PUBLISHED ITEM MANAGER</div><h2 style="margin:4px 0;color:var(--yellow)">จัดการไอเทมที่เผยแพร่แล้ว</h2><p class="sub">จัดการไอเทมที่เผยแพร่แล้วโดยตรง · แยกจากตัวกรอง Submission และ Feedback ด้านบน</p></div>
-        <div class="btn-row" style="margin:0"><button class="btn secondary small" id="refreshPublished">รีเฟรชรายการ</button><button class="btn small" id="togglePublished">ซ่อนรายการ</button></div>
-      </div>
-      <div class="topbar" style="margin:12px 0">
-        <div class="meta">เพิ่มไอเทมใหม่เข้าสู่ฐานข้อมูลและเผยแพร่ทันที (เฉพาะ Owner/Admin)</div>
-        <button type="button" class="btn" id="openAddItem">+ Add New Item</button>
-      </div>
-      <section class="edit-panel hidden" id="addItemPanel" style="margin:12px 0 18px">
-        <div class="topbar">
-          <div><strong>เพิ่มไอเทมแบบตาราง</strong><div class="meta">กรอกหลายรายการได้ในหน้าเดียว แล้วกด Publish Item ครั้งเดียวเพื่อเผยแพร่ทุกรายการที่กรอกข้อมูลครบ</div></div>
-          <button type="button" class="btn secondary small" id="closeAddItem">ปิด</button>
-        </div>
-        <div class="sheet-toolbar">
-          <button type="button" class="btn secondary small" id="addSheetRow">+ เพิ่มแถว</button>
-          <button type="button" class="btn secondary small" id="resetSheetRows">ล้างแถวว่าง</button>
-          
-          <span class="meta">รูปภาพไม่เกิน 5 MB/ไฟล์ · เลือกได้ 1 รูปต่อรายการ · Cri Dmg รองรับทศนิยม · แถวว่างจะถูกข้าม</span>
-        </div>
-        <div class="sheet-scroll">
-          <table class="add-sheet">
-            <thead><tr>
-              <th>ID</th><th>ชื่อไอเทม *</th><th>Normal Slot</th><th>DE Slot</th><th>Orb / Title / Set</th><th>Upload Image *</th><th>Level</th><th>Ability</th>
-              <th>Hit Atk</th><th>Grip Atk</th><th>Team Atk</th><th>Double Atk</th><th>Special Atk</th>
-              <th>Hit Def</th><th>Grip Def</th><th>Team Def</th><th>Double Def</th><th>Special Def</th>
-              <th>HP</th><th>SP</th><th>Cri</th><th>Cri Dmg</th><th>A.Atk</th><th>A.Def</th><th>Action</th>
-            </tr></thead>
-            <tbody id="addSheetBody"></tbody>
-          </table>
-        </div>
-        <div class="sheet-publish-footer" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:12px 0">
-          <span class="meta">เผยแพร่ทุกรายการที่กรอกข้อมูล โดยข้ามแถวว่างอัตโนมัติ</span>
-          <button type="button" class="btn" id="publishAllSheetRows">Publish Item</button>
-        </div>
-        <div class="notice">เมื่อกดเผยแพร่ ระบบจะบันทึกลง Supabase เป็น Published Item ทันที โดยตรวจสอบสิทธิ์ Owner/Admin ที่ RPC</div>
-      </section>
-      <div class="manager-tools">
-        <input id="publishedSearch" type="search" placeholder="ค้นหา Published Item: ชื่อไอเทม / ID / Category / Item Part">
-        <select id="publishedCategory"><option value="all">ทุก Category</option><option value="Normal">Normal Slot</option><option value="DE">DE Slot</option><option value="Orb">Orb</option><option value="Title">Title</option><option value="Set">Set</option></select>
-        <select id="publishedPart"><option value="all">ทุก Item Part</option></select>
-        <select id="publishedLevel"><option value="all">ทุก Level</option><option>Medium</option><option>High</option><option>Unique</option><option>Rare</option><option>Legend</option><option>Ultimate</option><option>Mystic</option></select>
-      </div>
-      <div id="publishedCount" class="meta">กำลังโหลดรายการ...</div>
-      <div class="pub-sortbar" id="publishedSortBar">
-        <span class="meta">จัดเรียงแยกตาม Category: แต่ละกลุ่มเริ่มลำดับที่ 1 · ลากแถวหรือกรอกตัวเลข · บันทึกลง Supabase</span>
-        <button type="button" class="btn small" id="savePublishedOrder" disabled>บันทึกลำดับ</button>
-        <span class="meta" id="publishedSortStatus"></span>
-      </div>
-      <div id="publishedQueue" class="queue" style="margin-top:12px"><div class="loading">กำลังโหลด Published Items...</div></div>
+<div id="accessState" style="margin:24px 0">
+<div class="panel"><div class="loading">กำลังตรวจสอบสิทธิ์ Owner/Admin...</div></div>
+</div>
+<section class="panel" id="publishedManager" style="margin:24px 0">
+<div class="topbar">
+<div><div class="eyebrow">PUBLISHED ITEM MANAGER</div><h2 style="margin:4px 0;color:var(--yellow)">จัดการไอเทมที่เผยแพร่แล้ว</h2><p class="sub">จัดการไอเทมที่เผยแพร่แล้วโดยตรง · แยกจากตัวกรอง Submission และ Feedback ด้านบน</p></div>
+<div class="btn-row" style="margin:0"><button class="btn secondary small" id="refreshPublished">รีเฟรชรายการ</button><button class="btn small" id="togglePublished">ซ่อนรายการ</button></div>
+</div>
+<div class="topbar" style="margin:12px 0">
+<div class="meta">เพิ่มไอเทมใหม่เข้าสู่ฐานข้อมูลและเผยแพร่ทันที (เฉพาะ Owner/Admin)</div>
+<button class="btn" id="openAddItem" type="button">+ Add New Item</button>
+</div>
+<section class="edit-panel hidden" id="addItemPanel" style="margin:12px 0 18px">
+<div class="topbar">
+<div><strong>เพิ่มไอเทมแบบตาราง</strong><div class="meta">กรอกหลายรายการได้ในหน้าเดียว แล้วกด Publish Item ครั้งเดียวเพื่อเผยแพร่ทุกรายการที่กรอกข้อมูลครบ</div></div>
+<button class="btn secondary small" id="closeAddItem" type="button">ปิด</button>
+</div>
+<div class="sheet-toolbar">
+<button class="btn secondary small" id="addSheetRow" type="button">+ เพิ่มแถว</button>
+<button class="btn secondary small" id="resetSheetRows" type="button">ล้างแถวว่าง</button>
+<span class="meta">รูปภาพไม่เกิน 5 MB/ไฟล์ · เลือกได้ 1 รูปต่อรายการ · Cri Dmg รองรับทศนิยม · แถวว่างจะถูกข้าม</span>
+</div>
+<div class="sheet-scroll">
+<table class="add-sheet">
+<thead><tr>
+<th>ID</th><th>ชื่อไอเทม *</th><th>Normal Slot</th><th>DE Slot</th><th>Orb / Title / Set</th><th>Upload Image *</th><th>Level</th><th>Ability</th>
+<th>Hit Atk</th><th>Grip Atk</th><th>Team Atk</th><th>Double Atk</th><th>Special Atk</th>
+<th>Hit Def</th><th>Grip Def</th><th>Team Def</th><th>Double Def</th><th>Special Def</th>
+<th>HP</th><th>SP</th><th>Cri</th><th>Cri Dmg</th><th>A.Atk</th><th>A.Def</th><th>Action</th>
+</tr></thead>
+<tbody id="addSheetBody"></tbody>
+</table>
+</div>
+<div class="sheet-publish-footer" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:12px 0">
+<span class="meta">เผยแพร่ทุกรายการที่กรอกข้อมูล โดยข้ามแถวว่างอัตโนมัติ</span>
+<button class="btn" id="publishAllSheetRows" type="button">Publish Item</button>
+</div>
+<div class="notice">เมื่อกดเผยแพร่ ระบบจะบันทึกลง Supabase เป็น Published Item ทันที โดยตรวจสอบสิทธิ์ Owner/Admin ที่ RPC</div>
+</section>
+<div class="manager-tools">
+<input id="publishedSearch" placeholder="ค้นหา Published Item: ชื่อไอเทม / ID / Category / Item Part" type="search"/>
+<select id="publishedCategory"><option value="all">ทุก Category</option><option value="Normal">Normal Slot</option><option value="DE">DE Slot</option><option value="Orb">Orb</option><option value="Title">Title</option><option value="Set">Set</option></select>
+<select id="publishedPart"><option value="all">ทุก Item Part</option></select>
+<select id="publishedLevel"><option value="all">ทุก Level</option><option>Medium</option><option>High</option><option>Unique</option><option>Rare</option><option>Legend</option><option>Ultimate</option><option>Mystic</option></select>
+</div>
+<div class="meta" id="publishedCount">กำลังโหลดรายการ...</div>
+<div class="pub-sortbar" id="publishedSortBar">
+<span class="meta">จัดเรียงแยกตาม Category: แต่ละกลุ่มเริ่มลำดับที่ 1 · ลากแถวหรือกรอกตัวเลข · บันทึกลง Supabase</span>
+<button class="btn small" disabled="" id="savePublishedOrder" type="button">บันทึกลำดับ</button>
+<span class="meta" id="publishedSortStatus"></span>
+</div>
+<div class="queue" id="publishedQueue" style="margin-top:12px"><div class="loading">กำลังโหลด Published Items...</div></div>
 
-      <section class="panel" id="setBonusManager" style="margin-top:18px;border-color:#71520b">
-        <h2 style="color:#ffc400">SET BONUS MANAGER</h2>
-        <p class="muted">สร้างโบนัสเซ็ตถาวรหรือ Limited Event โดยเลือกไอเทมจาก Published Items และกำหนดเงื่อนไขแยก Normal Slot / DE Slot</p>
-        <div class="form-grid">
-          <label>ชื่อ Set Bonus<input id="sbName" type="text" placeholder="เช่น Mystic Hair Set"></label>
-          <label>ประเภทโบนัส<select id="sbType"><option value="permanent">Permanent</option><option value="limited_event">Limited Event</option></select></label>
-          <label>กลุ่มอุปกรณ์<select id="sbGroup"><option value="nm">Normal Slot</option><option value="de">DE Slot</option></select></label>
-          <label>สถานะ<select id="sbActive"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
-        </div>
-        <div id="sbSchedule" class="form-grid" hidden>
-          <label>วันและเวลาเริ่มต้น (เวลาไทย)<input id="sbStarts" type="datetime-local"></label>
-          <label>วันและเวลาสิ้นสุด (เวลาไทย)<input id="sbEnds" type="datetime-local"></label>
-        </div>
-        <label style="display:block;margin:10px 0">รายละเอียด<textarea id="sbDescription" rows="2" placeholder="รายละเอียด Set Bonus (ไม่บังคับ)"></textarea></label>
-        <label style="display:block;margin:10px 0">เลือกไอเทมที่ต้องใส่ให้ครบ <span class="muted">เลือกได้หลายชิ้น แต่ต้องไม่ซ้ำ Item Part</span>
-          <select id="sbRequirements" multiple size="8" style="width:100%;min-height:170px"></select>
-        </label>
-        <h3>Piece Count Bonus (โบนัสสะสมตามจำนวนชิ้น)</h3>
-        <p class="muted">กำหนดจำนวนชิ้นและ Ability ของแต่ละระดับ โดยโบนัสทุกระดับที่ปลดล็อกจะนำมาบวกสะสมกัน</p>
-        <div id="sbTiers" style="display:grid;gap:10px"></div>
-        <button class="btn secondary" id="sbAddTier" type="button" style="margin-top:8px">+ เพิ่มระดับจำนวนชิ้น</button>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          <button class="btn" id="sbSave" type="button">บันทึก Set Bonus</button>
-          <button class="btn secondary" id="sbCancel" type="button">ล้างแบบฟอร์ม</button>
-        </div>
-        <p class="muted" id="sbMessage" aria-live="polite"></p>
-        <h3 style="margin-top:20px">รายการ Set Bonus</h3>
-        <div id="sbList"><div class="loading">กำลังโหลด Set Bonus...</div></div>
-      </section>
-      <div class="notice">การบันทึกและลบใช้ SQL RPC ที่ตรวจสอบสิทธิ์ Owner/Admin ภายในฐานข้อมูลทุกครั้ง การลบไอเทมจะลบข้อมูลที่เชื่อมโยงตาม Foreign Key และพยายามลบไฟล์รูปใน Storage หลังลบข้อมูลสำเร็จ</div>
-    </section>
+<div class="notice">การบันทึกและลบใช้ SQL RPC ที่ตรวจสอบสิทธิ์ Owner/Admin ภายในฐานข้อมูลทุกครั้ง การลบไอเทมจะลบข้อมูลที่เชื่อมโยงตาม Foreign Key และพยายามลบไฟล์รูปใน Storage หลังลบข้อมูลสำเร็จ</div>
+</section>
 </main>
 <script>
 
@@ -245,7 +210,22 @@ function relationOne(value){
   return value && typeof value === "object" ? value : {};
 }
 const PUBLISHED_LEVELS=["Medium","High","Unique","Rare","Legend","Ultimate","Mystic"];
-const PUBLISHED_PARTS=["nm_hair","nm_face","nm_top","nm_gloves","nm_pants","nm_shoes","nm_accs","nm_back","nm_ring","nm_orb","de_hair","de_face","de_top","de_gloves","de_pants","de_shoes","de_accs","de_back","de_ring","de_orb","hair","face","top","gloves","pants","shoes","accs","back","ring","orb","set"];
+const SLOT_PARTS=["hair","face","top","gloves","pants","shoes","accs","back","ring","orb"];
+function partsForCategory(category,currentPart=""){
+  if(category==="Normal")return SLOT_PARTS.map(x=>`nm_${x}`);
+  if(category==="DE")return SLOT_PARTS.map(x=>`de_${x}`);
+  if(category==="Orb")return ["orb","nm_orb","de_orb"];
+  if(category==="Title")return ["title"];
+  if(category==="Set")return ["set"];
+  return currentPart?[currentPart]:[];
+}
+function normalizedPartForCategory(category,currentPart=""){
+  const suffix=String(currentPart||"").replace(/^(nm_|de_)/,"");
+  const options=partsForCategory(category,currentPart);
+  if((category==="Normal"||category==="DE")&&SLOT_PARTS.includes(suffix))return `${category==="DE"?"de":"nm"}_${suffix}`;
+  if(options.includes(currentPart))return currentPart;
+  return options[0]||"";
+}
 async function getImageUrl(path){
   const {data}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
   return data?.signedUrl || db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -348,7 +328,7 @@ function renderPublishedItems(){
     const categoryOptions=["Normal","DE","Orb","Title","Set"].map(v=>`<option value="${v}" ${item.category===v?"selected":""}>${v==="Normal"?"Normal Slot":v==="DE"?"DE Slot":v}</option>`).join("");
     const levelOptions='<option value="">ไม่กำหนด Level</option>'+PUBLISHED_LEVELS.map(v=>`<option value="${v}" ${item.level===v?"selected":""}>${v}</option>`).join("");
     const imageHtml=item._images.map((im,i)=>`<div class="edit-image"><a href="${escapeHtml(im.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy"></a>${im.isPrimary?'<span class="badge approved" style="position:absolute;left:3px;top:3px">รูปหลัก</span>':''}${canManagePublished()?`<div class="manager-image-actions"><button type="button" data-pub-move="up" data-id="${item.id}" data-index="${i}" ${i===0?'disabled':''}>↑</button><button type="button" data-pub-move="down" data-id="${item.id}" data-index="${i}" ${i===item._images.length-1?'disabled':''}>↓</button><button type="button" data-pub-remove="${item.id}" data-index="${i}">ลบ</button></div>`:""}</div>`).join("");
-    const editor=canManagePublished()?`<div class="edit-panel"><strong>แก้ไขข้อมูล Published Item</strong><div class="classification-editor"><label>ชื่อไอเทม<input data-pub-name="${item.id}" maxlength="200" value="${escapeHtml(item.name||"")}"></label><label>Category<select data-pub-category="${item.id}">${categoryOptions}</select></label><label>Item Part<input data-pub-part="${item.id}" list="publishedPartOptions" value="${escapeHtml(item.item_part||"")}" placeholder="เช่น nm_gloves / de_gloves / orb"></label><label>Level<select class="level-select" data-pub-level="${item.id}">${levelOptions}</select></label></div><datalist id="publishedPartOptions">${PUBLISHED_PARTS.map(v=>`<option value="${v}"></option>`).join("")}</datalist><label class="pub-ability-field">Ability<textarea data-pub-ability="${item.id}" rows="3" maxlength="2000" placeholder="กรอก Ability / รายละเอียด">${escapeHtml(item.ability||"")}</textarea></label><div class="edit-grid" style="margin-top:10px">${statInputs}</div><div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-pub-files="${item.id}"></label><span class="meta">ไม่เกิน 5 MB ต่อไฟล์ · ลำดับแรกเป็นรูปหลัก</span></div><div class="edit-images" data-pub-image-list="${item.id}">${imageHtml||'<span class="meta">ยังไม่มีรูปภาพ</span>'}</div><div class="manager-actions"><button type="button" class="btn small" data-pub-save="${item.id}">บันทึกการแก้ไข</button><button type="button" class="btn danger small" data-pub-delete="${item.id}">ลบ Published Item</button></div></div>`:`<div class="published-readonly">บัญชีนี้มีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถแก้ไข Published Item ได้</div>`;
+    const editor=canManagePublished()?`<div class="edit-panel"><strong>แก้ไขข้อมูล Published Item</strong><div class="classification-editor"><label>ชื่อไอเทม<input data-pub-name="${item.id}" maxlength="200" value="${escapeHtml(item.name||"")}"></label><label>Category<select data-pub-category="${item.id}">${categoryOptions}</select></label><label>Item Part<select data-pub-part="${item.id}">${partsForCategory(item.category,item.item_part).map(v=>`<option value="${v}" ${normalizedPartForCategory(item.category,item.item_part)===v?"selected":""}>${v}</option>`).join("")}</select></label><label>Level<select class="level-select" data-pub-level="${item.id}">${levelOptions}</select></label></div><label class="pub-ability-field">Ability<textarea data-pub-ability="${item.id}" rows="3" maxlength="2000" placeholder="กรอก Ability / รายละเอียด">${escapeHtml(item.ability||"")}</textarea></label><div class="edit-grid" style="margin-top:10px">${statInputs}</div><div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-pub-files="${item.id}"></label><span class="meta">ไม่เกิน 5 MB ต่อไฟล์ · ลำดับแรกเป็นรูปหลัก</span></div><div class="edit-images" data-pub-image-list="${item.id}">${imageHtml||'<span class="meta">ยังไม่มีรูปภาพ</span>'}</div><div class="manager-actions"><button type="button" class="btn small" data-pub-save="${item.id}">บันทึกการแก้ไข</button><button type="button" class="btn danger small" data-pub-delete="${item.id}">ลบ Published Item</button></div></div>`:`<div class="published-readonly">บัญชีนี้มีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถแก้ไข Published Item ได้</div>`;
     const thumb=item._images.find(x=>x.isPrimary)||item._images[0];
     const thumbHtml=thumb?`<img class="pub-thumb" src="${escapeHtml(thumb.url)}" alt="${escapeHtml(item.name)}" loading="lazy">`:'<div class="pub-thumb"></div>';
     const categoryItems=publishedItems.filter(x=>x.category===item.category);
@@ -408,6 +388,19 @@ $("#savePublishedOrder")?.addEventListener("click",savePublishedOrder);
 
 // Owner/Admin can type an exact position. The remaining items shift automatically.
 $("#publishedQueue")?.addEventListener("change",e=>{
+  const categorySelect=e.target.closest("[data-pub-category]");
+  if(categorySelect){
+    const id=categorySelect.dataset.pubCategory;
+    const partSelect=$(`[data-pub-part="${id}"]`);
+    if(partSelect){
+      const oldPart=partSelect.value;
+      const options=partsForCategory(categorySelect.value,oldPart);
+      const selected=normalizedPartForCategory(categorySelect.value,oldPart);
+      partSelect.innerHTML=options.map(v=>`<option value="${v}" ${v===selected?"selected":""}>${v}</option>`).join("");
+      partSelect.disabled=options.length===0;
+    }
+    return;
+  }
   const input=e.target.closest("[data-sort-position]");
   if(!input||!canManagePublished())return;
   const itemId=input.dataset.sortPosition;

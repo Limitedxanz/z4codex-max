@@ -1,11 +1,12 @@
 <!DOCTYPE html>
+
 <html lang="th">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Z4 CODEX - Admin Dashboard</title>
-<link rel="icon" href="/favicon.ico?v=z4-admin-20261221"><link rel="shortcut icon" href="/favicon.ico?v=z4-admin-20261221">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=z4-admin-20261221">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="/favicon.ico?v=z4-admin-20261221" rel="icon"/><link href="/favicon.ico?v=z4-admin-20261221" rel="shortcut icon"/>
+<link href="/favicon-32x32.png?v=z4-admin-20261221" rel="icon" sizes="32x32" type="image/png"/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;family=Noto+Sans+Thai:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
 <style>
 :root{color-scheme:dark;--bg:#090909;--panel:#151515;--panel2:#101010;--line:#2b2b2b;--text:#eee;--muted:#929292;--gold:#f5a000;--yellow:#fcc200;--green:#39c982;--red:#ff6868;--blue:#66adff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#3a210b 0,transparent 42%),var(--bg);color:var(--text);font-family:Poppins,"Noto Sans Thai",sans-serif;min-height:100vh}
@@ -24,46 +25,44 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 </script>
 </head>
 <body>
-<nav class="site-nav" aria-label="Main navigation"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Admin</a><a class="nav-link" id="itemManageNav" href="item.html" hidden>Item Manage</a><a class="nav-link" href="item.html#setBonusManager" hidden id="setBonusNav">Set Bonus</a></div></nav>
+<nav aria-label="Main navigation" class="site-nav"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" href="item.html">Item Manage</a><a class="nav-link" href="bonus-set.html">Bonus Set</a><a class="nav-link active" href="admin.html">Admin</a></div></nav>
 <main class="container">
-  <section id="loginView" class="login-wrap panel">
-    <div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Admin Dashboard</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
-    <form id="loginForm"><label for="loginEmail">อีเมลผู้ดูแล</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="admin@example.com"><label for="loginPassword">รหัสผ่าน</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="รหัสผ่าน"><div class="btn-row"><button class="btn" id="loginButton" type="submit">เข้าสู่ระบบ</button></div></form>
-    <div id="loginMessage" class="notice">หน้านี้สงวนสิทธิ์สำหรับบัญชีที่ได้รับ Role ในตาราง admin_roles เท่านั้น</div>
-  </section>
-  <section id="deniedView" class="login-wrap panel hidden"><h2>ไม่มีสิทธิ์เข้าถึง</h2><p class="sub">บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin ใน Z4 CODEX</p><div class="btn-row"><button class="btn secondary" id="deniedLogout">ออกจากระบบ</button><a class="btn" href="index.html">กลับหน้าหลัก</a></div></section>
-  <section id="dashboardView" class="hidden">
-    <header class="page-head"><div><div class="eyebrow">CONTROL CENTER</div><h1>Admin Dashboard</h1><p class="sub">จัดการ Item Submission และ Feedback ของ Z4 CODEX</p></div><div class="topbar"><span class="user-chip" id="userEmail"></span><button class="btn secondary small" id="refreshButton">รีเฟรชข้อมูล</button><button class="btn danger small" id="logoutButton">ออกจากระบบ</button></div></header>
-    <div class="stats"><div class="stat"><div class="num" id="countPending">0</div><div class="lbl">รอตรวจสอบทั้งหมด</div></div><div class="stat"><div class="num" id="countItems">0</div><div class="lbl">ข้อเสนอไอเทม</div></div><div class="stat"><div class="num" id="countFeedback">0</div><div class="lbl">Feedback</div></div><div class="stat"><div class="num" id="countApproved">0</div><div class="lbl">อนุมัติแล้ว</div></div></div>
-    <div class="filters" id="filters"><button class="filter active" data-filter="pending">รอตรวจสอบ</button><button class="filter" data-filter="all">ทั้งหมด</button><button class="filter" data-filter="in_review">กำลังตรวจสอบ</button><button class="filter" data-filter="revision">รอแก้ไข</button><button class="filter" data-filter="approved">อนุมัติแล้ว</button><button class="filter" data-filter="rejected">ไม่อนุมัติ</button><button class="filter" data-filter="reviewed">Feedback ที่อ่านแล้ว</button></div>
-    <div class="meta" style="margin:0 0 6px">ค้นหาและตัวกรองด้านล่างนี้ใช้กับรายการ Submission / Feedback เท่านั้น</div><div class="toolbar"><input id="searchInput" type="search" placeholder="ค้นหา Submission: ชื่อไอเทม ชื่อผู้ส่ง หรือรายละเอียด..."><select id="typeFilter"><option value="all">ทุกประเภทข้อมูล</option><option value="add_item">Add New Item</option><option value="feedback">Feedback</option></select></div>
-    <div class="filters"><button class="filter" id="openModeration">ตั้งค่า Content Moderation</button></div>
-
-    <section id="moderationPanel" class="panel hidden" style="margin:16px 0">
-      <div class="topbar"><div><h2 style="margin:0;color:var(--yellow)">Content Moderation</h2><p class="sub">จัดการคำต้องห้ามและการตรวจสอบเนื้อหา</p></div><button class="btn secondary small" id="closeModeration">ปิด</button></div>
-      <div class="classification-editor" style="margin-top:16px">
-        <label>ตรวจสอบข้อความ<select id="modTextEnabled"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
-        <label>ตรวจสอบรูปภาพด้วย AI<select id="modImageEnabled"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
-        <label>ระดับความเข้มงวด<select id="modStrictness"><option value="low">ต่ำ</option><option value="medium">ปานกลาง</option><option value="high">สูง</option></select></label>
-        <label>ภาพที่ไม่แน่ใจ<select id="modManualReview"><option value="true">ส่งตรวจโดย Admin</option><option value="false">ปฏิเสธ</option></select></label>
-      </div>
-      <div class="btn-row"><button class="btn small" id="saveModSettings">บันทึกการตั้งค่า</button></div>
-      <hr style="border-color:#333;margin:20px 0">
-      <h3 style="margin:0 0 8px">รายการคำหยาบ / คำต้องห้าม</h3>
-      <p class="sub">เพิ่ม แก้ไข ลบ หรือปิดใช้งานคำได้ทันที ไม่ต้องแก้โค้ดเว็บไซต์</p>
-      <div class="classification-editor">
-        <label>คำหรือวลี<input id="modWordTerm" maxlength="100" placeholder="พิมพ์คำที่ต้องการคัดกรอง"></label>
-        <label>การจัดการ<select id="modWordSeverity"><option value="block">ปฏิเสธการส่ง</option><option value="review">ส่งให้ Admin ตรวจสอบ</option></select></label>
-        <label>ภาษา<input id="modWordLanguage" value="th" maxlength="8"></label>
-      </div>
-      <div class="btn-row"><button class="btn small" id="addModWord">เพิ่มคำ</button><button class="btn secondary small" id="refreshModWords">รีเฟรชรายการ</button></div>
-      <div id="modWordList" class="queue" style="margin-top:12px"><div class="loading">กำลังโหลดรายการคำ...</div></div>
-      <div id="modMessage" class="notice" hidden></div>
-    </section>
-    <div id="queue" class="queue"><div class="loading">กำลังโหลดข้อมูล...</div></div>
-    
-    <p class="footnote">การอนุมัติจะสร้างรายการลงในตาราง items, item_stats และ item_images ภายในธุรกรรมเดียวกัน ข้อมูล Google Sheets เดิมยังไม่ถูกแก้ไขในขั้นตอนนี้</p>
-  </section>
+<section class="login-wrap panel" id="loginView">
+<div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Admin Dashboard</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
+<form id="loginForm"><label for="loginEmail">อีเมลผู้ดูแล</label><input autocomplete="username" id="loginEmail" placeholder="admin@example.com" required="" type="email"/><label for="loginPassword">รหัสผ่าน</label><input autocomplete="current-password" id="loginPassword" placeholder="รหัสผ่าน" required="" type="password"/><div class="btn-row"><button class="btn" id="loginButton" type="submit">เข้าสู่ระบบ</button></div></form>
+<div class="notice" id="loginMessage">หน้านี้สงวนสิทธิ์สำหรับบัญชีที่ได้รับ Role ในตาราง admin_roles เท่านั้น</div>
+</section>
+<section class="login-wrap panel hidden" id="deniedView"><h2>ไม่มีสิทธิ์เข้าถึง</h2><p class="sub">บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin ใน Z4 CODEX</p><div class="btn-row"><button class="btn secondary" id="deniedLogout">ออกจากระบบ</button><a class="btn" href="index.html">กลับหน้าหลัก</a></div></section>
+<section class="hidden" id="dashboardView">
+<header class="page-head"><div><div class="eyebrow">CONTROL CENTER</div><h1>Admin Dashboard</h1><p class="sub">จัดการ Item Submission และ Feedback ของ Z4 CODEX</p></div><div class="topbar"><span class="user-chip" id="userEmail"></span><button class="btn secondary small" id="refreshButton">รีเฟรชข้อมูล</button><button class="btn danger small" id="logoutButton">ออกจากระบบ</button></div></header>
+<div class="stats"><div class="stat"><div class="num" id="countPending">0</div><div class="lbl">รอตรวจสอบทั้งหมด</div></div><div class="stat"><div class="num" id="countItems">0</div><div class="lbl">ข้อเสนอไอเทม</div></div><div class="stat"><div class="num" id="countFeedback">0</div><div class="lbl">Feedback</div></div><div class="stat"><div class="num" id="countApproved">0</div><div class="lbl">อนุมัติแล้ว</div></div></div>
+<div class="filters" id="filters"><button class="filter active" data-filter="pending">รอตรวจสอบ</button><button class="filter" data-filter="all">ทั้งหมด</button><button class="filter" data-filter="in_review">กำลังตรวจสอบ</button><button class="filter" data-filter="revision">รอแก้ไข</button><button class="filter" data-filter="approved">อนุมัติแล้ว</button><button class="filter" data-filter="rejected">ไม่อนุมัติ</button><button class="filter" data-filter="reviewed">Feedback ที่อ่านแล้ว</button></div>
+<div class="meta" style="margin:0 0 6px">ค้นหาและตัวกรองด้านล่างนี้ใช้กับรายการ Submission / Feedback เท่านั้น</div><div class="toolbar"><input id="searchInput" placeholder="ค้นหา Submission: ชื่อไอเทม ชื่อผู้ส่ง หรือรายละเอียด..." type="search"/><select id="typeFilter"><option value="all">ทุกประเภทข้อมูล</option><option value="add_item">Add New Item</option><option value="feedback">Feedback</option></select></div>
+<div class="filters"><button class="filter" id="openModeration">ตั้งค่า Content Moderation</button></div>
+<section class="panel hidden" id="moderationPanel" style="margin:16px 0">
+<div class="topbar"><div><h2 style="margin:0;color:var(--yellow)">Content Moderation</h2><p class="sub">จัดการคำต้องห้ามและการตรวจสอบเนื้อหา</p></div><button class="btn secondary small" id="closeModeration">ปิด</button></div>
+<div class="classification-editor" style="margin-top:16px">
+<label>ตรวจสอบข้อความ<select id="modTextEnabled"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
+<label>ตรวจสอบรูปภาพด้วย AI<select id="modImageEnabled"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
+<label>ระดับความเข้มงวด<select id="modStrictness"><option value="low">ต่ำ</option><option value="medium">ปานกลาง</option><option value="high">สูง</option></select></label>
+<label>ภาพที่ไม่แน่ใจ<select id="modManualReview"><option value="true">ส่งตรวจโดย Admin</option><option value="false">ปฏิเสธ</option></select></label>
+</div>
+<div class="btn-row"><button class="btn small" id="saveModSettings">บันทึกการตั้งค่า</button></div>
+<hr style="border-color:#333;margin:20px 0"/>
+<h3 style="margin:0 0 8px">รายการคำหยาบ / คำต้องห้าม</h3>
+<p class="sub">เพิ่ม แก้ไข ลบ หรือปิดใช้งานคำได้ทันที ไม่ต้องแก้โค้ดเว็บไซต์</p>
+<div class="classification-editor">
+<label>คำหรือวลี<input id="modWordTerm" maxlength="100" placeholder="พิมพ์คำที่ต้องการคัดกรอง"/></label>
+<label>การจัดการ<select id="modWordSeverity"><option value="block">ปฏิเสธการส่ง</option><option value="review">ส่งให้ Admin ตรวจสอบ</option></select></label>
+<label>ภาษา<input id="modWordLanguage" maxlength="8" value="th"/></label>
+</div>
+<div class="btn-row"><button class="btn small" id="addModWord">เพิ่มคำ</button><button class="btn secondary small" id="refreshModWords">รีเฟรชรายการ</button></div>
+<div class="queue" id="modWordList" style="margin-top:12px"><div class="loading">กำลังโหลดรายการคำ...</div></div>
+<div class="notice" hidden="" id="modMessage"></div>
+</section>
+<div class="queue" id="queue"><div class="loading">กำลังโหลดข้อมูล...</div></div>
+<p class="footnote">การอนุมัติจะสร้างรายการลงในตาราง items, item_stats และ item_images ภายในธุรกรรมเดียวกัน ข้อมูล Google Sheets เดิมยังไม่ถูกแก้ไขในขั้นตอนนี้</p>
+</section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
