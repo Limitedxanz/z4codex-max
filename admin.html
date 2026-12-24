@@ -214,11 +214,26 @@ function renderPublishedItems(){
     const categoryOptions=["Normal","DE","Orb","Title","Set"].map(v=>`<option value="${v}" ${item.category===v?"selected":""}>${v==="Normal"?"Normal Slot":v==="DE"?"DE Slot":v}</option>`).join("");
     const levelOptions='<option value="">ไม่กำหนด Level</option>'+PUBLISHED_LEVELS.map(v=>`<option value="${v}" ${item.level===v?"selected":""}>${v}</option>`).join("");
     const imageHtml=item._images.map((im,i)=>`<div class="edit-image"><a href="${escapeHtml(im.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy"></a>${im.isPrimary?'<span class="badge approved" style="position:absolute;left:3px;top:3px">รูปหลัก</span>':''}${canManagePublished()?`<div class="manager-image-actions"><button type="button" data-pub-move="up" data-id="${item.id}" data-index="${i}" ${i===0?'disabled':''}>↑</button><button type="button" data-pub-move="down" data-id="${item.id}" data-index="${i}" ${i===item._images.length-1?'disabled':''}>↓</button><button type="button" data-pub-remove="${item.id}" data-index="${i}">ลบ</button></div>`:""}</div>`).join("");
-    const editor=canManagePublished()?`<div class="edit-panel"><strong>แก้ไขข้อมูล Published Item</strong><div class="classification-editor"><label>ชื่อไอเทม<input data-pub-name="${item.id}" maxlength="200" value="${escapeHtml(item.name||"")}"></label><label>Category<select data-pub-category="${item.id}">${categoryOptions}</select></label><label>Item Part<input data-pub-part="${item.id}" list="publishedPartOptions" value="${escapeHtml(item.item_part||"")}" placeholder="เช่น nm_gloves / de_gloves / orb"></label><label>Level<select class="level-select" data-pub-level="${item.id}">${levelOptions}</select></label></div><datalist id="publishedPartOptions">${PUBLISHED_PARTS.map(v=>`<option value="${v}"></option>`).join("")}</datalist><div class="edit-grid" style="margin-top:10px">${statInputs}</div><div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-pub-files="${item.id}"></label><span class="meta">ไม่เกิน 5 MB ต่อไฟล์ · ลำดับแรกเป็นรูปหลัก</span></div><div class="edit-images" data-pub-image-list="${item.id}">${imageHtml||'<span class="meta">ยังไม่มีรูปภาพ</span>'}</div><div class="manager-actions"><button type="button" class="btn small" data-pub-save="${item.id}">บันทึกการแก้ไข</button><button type="button" class="btn danger small" data-pub-delete="${item.id}">ลบ Published Item</button></div></div>`:`<div class="published-readonly">บัญชีนี้มีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถแก้ไข Published Item ได้</div>`;
+    const editor=canManagePublished()?`<div class="edit-panel"><strong>แก้ไขข้อมูล Published Item</strong><div class="classification-editor"><label>ชื่อไอเทม<input data-pub-name="${item.id}" maxlength="200" value="${escapeHtml(item.name||"")}"></label><label>Category<select data-pub-category="${item.id}">${categoryOptions}</select></label><label>Item Part<input data-pub-part="${item.id}" list="publishedPartOptions" value="${escapeHtml(item.category==="Set"?"":(item.item_part||""))}" placeholder="${item.category==="Set"?"ไม่ต้องระบุสำหรับ Set":"เช่น nm_gloves / de_gloves / orb"}" ${item.category==="Set"?"disabled":""}></label><label>Level<select class="level-select" data-pub-level="${item.id}">${levelOptions}</select></label></div><datalist id="publishedPartOptions">${PUBLISHED_PARTS.map(v=>`<option value="${v}"></option>`).join("")}</datalist><div class="edit-grid" style="margin-top:10px">${statInputs}</div><div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-pub-files="${item.id}"></label><span class="meta">ไม่เกิน 5 MB ต่อไฟล์ · ลำดับแรกเป็นรูปหลัก</span></div><div class="edit-images" data-pub-image-list="${item.id}">${imageHtml||'<span class="meta">ยังไม่มีรูปภาพ</span>'}</div><div class="manager-actions"><button type="button" class="btn small" data-pub-save="${item.id}">บันทึกการแก้ไข</button><button type="button" class="btn danger small" data-pub-delete="${item.id}">ลบ Published Item</button></div></div>`:`<div class="published-readonly">บัญชีนี้มีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถแก้ไข Published Item ได้</div>`;
     const summary=item._images.map(im=>`<img src="${escapeHtml(im.url)}" alt="ภาพไอเทม" loading="lazy">`).join("");
     return `<article class="manager-card" data-pub-card="${item.id}"><h3>${escapeHtml(item.name||"ไม่ระบุชื่อไอเทม")}</h3><div class="manager-meta">${escapeHtml(item.category||"ไม่ระบุ Category")} · ${escapeHtml(item.item_part||"-")} · ${escapeHtml(item.level||"-")} · ID: ${escapeHtml(item.id)}</div>${summary?`<div class="manager-images">${summary}</div>`:""}${editor}</article>`;
   }).join("");
 }
+$("#publishedQueue")?.addEventListener("change",e=>{
+  const categorySelect=e.target.closest("[data-pub-category]");
+  if(!categorySelect)return;
+  const id=categorySelect.dataset.pubCategory;
+  const part=$(`[data-pub-part="${id}"]`);
+  if(!part)return;
+  if(categorySelect.value==="Set"){
+    part.value="";
+    part.disabled=true;
+    part.placeholder="ไม่ต้องระบุสำหรับ Set";
+  }else{
+    part.disabled=false;
+    part.placeholder="เช่น nm_gloves / de_gloves / orb";
+  }
+});
 $("#refreshPublished")?.addEventListener("click",loadPublishedItems);
 $("#publishedSearch")?.addEventListener("input",renderPublishedItems);
 ["#publishedCategory","#publishedPart","#publishedLevel"].forEach(sel=>$(sel)?.addEventListener("change",renderPublishedItems));
@@ -256,7 +271,9 @@ $("#publishedQueue")?.addEventListener("click",async e=>{
   const id=save.dataset.pubSave,item=publishedItems.find(x=>x.id===id);if(!item)return;
   const name=$(`[data-pub-name="${id}"]`).value.trim();
   const category=$(`[data-pub-category="${id}"]`).value;
-  const itemPart=$(`[data-pub-part="${id}"]`).value.trim()||null;
+  const rawItemPart=$(`[data-pub-part="${id}"]`).value.trim();
+  // Category Set does not use item_part; persist NULL to satisfy items_item_part_values_check.
+  const itemPart=category==="Set"?null:(rawItemPart||null);
   const level=$(`[data-pub-level="${id}"]`).value||null;
   if(!name||!category){alert("กรุณากรอกชื่อไอเทมและ Category");return;}
   const stats={};document.querySelectorAll(`[data-pub-stat][data-id="${id}"]`).forEach(el=>{normalizeAbilityNumberInput(el);stats[el.dataset.pubStat]=Number(el.value||0);});
