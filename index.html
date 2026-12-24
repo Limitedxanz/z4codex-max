@@ -96,15 +96,23 @@ td img{width:46px;height:46px;border:2px solid #c9a227;border-radius:4px;object-
 .ab{padding:12px 14px}
 .ab-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 /* VIP status: icon button and status text reduced by 50%; outer frame/layout preserved */
-.vip-status-control{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);align-items:center;gap:clamp(8px,1.5vw,18px);width:100%;min-width:0;margin:0 0 14px;padding:clamp(10px,1.6vw,18px);min-height:clamp(112px,17vw,190px);border:1px solid rgba(255,190,0,.58);border-radius:22px;background:linear-gradient(115deg,rgba(255,190,0,.075),rgba(255,190,0,.025));overflow:hidden}
+.vip-status-control{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);align-items:center;gap:clamp(8px,1.5vw,18px);width:100%;min-width:0;margin:0 0 14px;padding:4px 8px;height:65px;min-height:65px;border:1px solid rgba(255,190,0,.58);border-radius:22px;background:linear-gradient(115deg,rgba(255,190,0,.075),rgba(255,190,0,.025));overflow:hidden}
 .vip-status-stack{display:contents}
 .vip-status-control button{font-family:inherit;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;gap:0;border:0;border-radius:16px;background:transparent;color:#ffd044;padding:2px;cursor:pointer;font-weight:900;font-size:clamp(7px,0.9vw,11px);line-height:1.15;overflow:hidden}
+.vip-status-control button{transition:transform .22s ease,background-color .22s ease,filter .22s ease}
+.vip-status-control button img{transition:transform .22s ease,filter .22s ease;transform-origin:center}
+.vip-status-control button:hover{transform:translateY(-2px);background:rgba(255,190,0,.10);filter:drop-shadow(0 3px 7px rgba(255,179,0,.32))}
+.vip-status-control button:hover img{transform:scale(1.12);filter:brightness(1.18) drop-shadow(0 0 7px rgba(255,190,0,.65))}
+.vip-status-control button:active{transform:translateY(0) scale(.96)}
+.vip-status-control button:focus-visible{outline:2px solid #ffd044;outline-offset:-2px}
+@media(hover:hover){.vip-status-control:has(button:hover){border-color:rgba(255,205,65,.95);box-shadow:0 0 14px rgba(255,190,0,.16)}}
+@media(prefers-reduced-motion:reduce){.vip-status-control button,.vip-status-control button img{transition:none}}
 .vip-status-control img{box-sizing:border-box;width:clamp(38px,6.5vw,78px)!important;height:clamp(38px,6.5vw,78px)!important;max-width:100%;max-height:100%;object-fit:contain;display:block;flex:0 1 auto;min-width:0}
 .vip-status-control .vip-state,.vip-status-control #vipToggleLabel{display:none!important}
-.vip-info-text{font-family:inherit;font-weight:600;letter-spacing:normal;box-sizing:border-box;min-width:0;width:100%;white-space:pre-line;font-size:clamp(7px,1.2vw,15px);line-height:1.55;text-align:left;color:#7f8d82;padding:6px 4px;overflow-wrap:anywhere}
+.vip-info-text{font-family:inherit;font-weight:600;letter-spacing:normal;box-sizing:border-box;min-width:0;width:100%;white-space:pre-line;font-size:clamp(5.6px,0.96vw,12px);line-height:1.55;text-align:left;color:#7f8d82;padding:6px 4px;overflow-wrap:anywhere}
 .vip-info-text[data-active="true"]{color:#16e52d}
 .vip-status-control button[aria-pressed="true"]{filter:drop-shadow(0 0 10px rgba(255,179,0,.18))}
-@media(max-width:600px){.vip-status-control{grid-template-columns:minmax(0,40%) minmax(0,60%);gap:4px;padding:8px;border-radius:15px;min-height:104px}.vip-status-control button{padding:0}.vip-status-control img{width:clamp(34px,12vw,52px)!important;height:clamp(34px,12vw,52px)!important;max-width:100%;max-height:100%}.vip-info-text{font-size:clamp(6px,1.75vw,8px);line-height:1.55;text-align:left;padding:4px 2px}}
+@media(max-width:600px){.vip-status-control{grid-template-columns:minmax(0,40%) minmax(0,60%);gap:4px;padding:4px 6px;border-radius:15px;height:65px;min-height:65px}.vip-status-control button{padding:0}.vip-status-control img{width:clamp(34px,12vw,52px)!important;height:clamp(34px,12vw,52px)!important;max-width:100%;max-height:100%}.vip-info-text{font-size:clamp(4.8px,1.4vw,6.4px);line-height:1.55;text-align:left;padding:4px 2px}}
 
 .ab-top h2{flex:0 0 34%;margin:0;padding:12px 0;border:0;border-bottom:1px solid var(--line);font-size:18px}
 .ab-top .red{margin-left:auto}
