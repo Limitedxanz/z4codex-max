@@ -194,7 +194,10 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
           <label>กลุ่มอุปกรณ์<select id="sbGroup"><option value="nm">Normal Slot</option><option value="de">DE Slot</option></select></label>
           <label>สถานะ<select id="sbActive"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
         </div>
-        <p class="muted" id="sbEventNote" hidden>Limited Event: ไม่ต้องกำหนดวันสิ้นสุด โบนัสจะแสดงจนกว่า Admin จะปิดใช้งานหรือลบออก</p>
+        <div id="sbSchedule" class="form-grid" hidden>
+          <label>วันและเวลาเริ่มต้น (เวลาไทย)<input id="sbStarts" type="datetime-local"></label>
+          <label>วันและเวลาสิ้นสุด (เวลาไทย)<input id="sbEnds" type="datetime-local"></label>
+        </div>
         <label style="display:block;margin:10px 0">รายละเอียด<textarea id="sbDescription" rows="2" placeholder="รายละเอียด Set Bonus (ไม่บังคับ)"></textarea></label>
         <label style="display:block;margin:10px 0">เลือกไอเทมที่ต้องใส่ให้ครบ <span class="muted">เลือกได้หลายชิ้น แต่ต้องไม่ซ้ำ Item Part</span>
           <select id="sbRequirements" multiple size="8" style="width:100%;min-height:170px"></select>
@@ -574,6 +577,11 @@ $("#resetSheetRows")?.addEventListener("click",()=>{
 $("#addSheetBody")?.addEventListener("change",e=>{
   const row=e.target.closest("tr[data-sheet-row]");
   if(!row)return;
+  if(e.target.matches("[data-sheet-file]") && row.dataset.uploadedPath){
+    const oldPath=row.dataset.uploadedPath;
+    delete row.dataset.uploadedPath;delete row.dataset.uploadState;
+    db.storage.from(BUCKET).remove([oldPath]).then(({error})=>{if(error)console.warn("ไม่สามารถลบรูปอัปโหลดเดิมได้:",error.message);});
+  }
   if(e.target.matches("[data-sheet-normal]") && e.target.value){
     row.querySelector("[data-sheet-de]").value="";
     row.querySelector("[data-sheet-special]").value="";
@@ -586,43 +594,84 @@ $("#addSheetBody")?.addEventListener("change",e=>{
   }
 });
 
+async function verifySheetImageExists(path){
+  const parts=String(path||"").split("/");
+  const fileName=parts.pop();
+  const folder=parts.join("/");
+  if(!fileName)throw new Error("ไม่พบชื่อไฟล์รูปภาพใน Storage path");
+  const {data,error}=await db.storage.from(BUCKET).list(folder,{search:fileName,limit:100});
+  if(error)throw new Error("ตรวจสอบรูปภาพใน Supabase Storage ไม่สำเร็จ: "+error.message);
+  if(!(data||[]).some(item=>item.name===fileName))throw new Error("ไม่พบไฟล์รูปภาพใน Supabase Storage กรุณาเลือกรูปภาพและอัปโหลดใหม่");
+  return true;
+}
+function sheetErrorMessage(stage,err){
+  const message=err?.message||String(err);
+  if(message.includes("Failed to fetch")||message.includes("NetworkError")){
+    return stage==="rpc"
+      ? "ติดต่อ Supabase ระหว่างบันทึกข้อมูลไม่สำเร็จ ระบบเก็บรูปที่อัปโหลดไว้เพื่อลองใหม่แล้ว กรุณากด Publish อีกครั้ง และตรวจสอบรายการก่อนกดซ้ำหากไม่แน่ใจว่าบันทึกสำเร็จหรือไม่"
+      : "อัปโหลด/ตรวจสอบรูปภาพกับ Supabase ไม่สำเร็จ กรุณาเลือกไฟล์รูปภาพใหม่แล้วลองอีกครั้ง";
+  }
+  return `${stage==="upload"?"อัปโหลดรูปภาพ":"บันทึกข้อมูลไอเทม"}ไม่สำเร็จ: ${message}`;
+}
 async function publishSheetRow(row){
+  const rowLabel=row.querySelector(".sheet-id")?.textContent||"";
   const name=row.querySelector("[data-sheet-name]").value.trim();
   const normalPart=row.querySelector("[data-sheet-normal]").value;
   const dePart=row.querySelector("[data-sheet-de]").value;
   const specialCategory=row.querySelector("[data-sheet-special]").value;
   const selectedCount=[normalPart,dePart,specialCategory].filter(Boolean).length;
-  if(selectedCount!==1)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: กรุณาเลือก Category/Item Part เพียง 1 ช่อง`);
+  if(selectedCount!==1)throw new Error(`แถว ${rowLabel}: กรุณาเลือก Category/Item Part เพียง 1 ช่อง`);
   const category=normalPart?"Normal":dePart?"DE":specialCategory;
-  // Orb, Title and Set intentionally store item_part as NULL.
   const itemPart=normalPart||dePart||null;
   const level=row.querySelector("[data-sheet-level]").value||null;
   const ability=row.querySelector("[data-sheet-ability]").value.trim();
-  const file=row.querySelector("[data-sheet-file]").files?.[0];
-  if(!name)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: กรุณากรอกชื่อไอเทม`);
-  if(!file)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: กรุณาเลือกรูปภาพไอเทม`);
-  if(file.size>5*1024*1024)throw new Error(`แถว ${row.querySelector(".sheet-id")?.textContent||""}: รูปภาพต้องมีขนาดไม่เกิน 5 MB`);
+  const fileInput=row.querySelector("[data-sheet-file]");
+  const file=fileInput.files?.[0];
+  if(!name)throw new Error(`แถว ${rowLabel}: กรุณากรอกชื่อไอเทม`);
+  if(!file && !row.dataset.uploadedPath)throw new Error(`แถว ${rowLabel}: กรุณาเลือกรูปภาพไอเทม`);
+  if(file && file.size>5*1024*1024)throw new Error(`แถว ${rowLabel}: รูปภาพต้องมีขนาดไม่เกิน 5 MB`);
   const stats={};
-  row.querySelectorAll("[data-sheet-stat]").forEach(input=>{
-    normalizeAbilityNumberInput(input);
-    stats[input.dataset.sheetStat]=Number(input.value||0);
-  });
+  row.querySelectorAll("[data-sheet-stat]").forEach(input=>{normalizeAbilityNumberInput(input);stats[input.dataset.sheetStat]=Number(input.value||0);});
   stats.d_cri=stats.cri_dmg??0;
-  let uploadedPath=null;
+
+  let uploadedPath=row.dataset.uploadedPath||null;
+  let stage="upload";
   try{
-    const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-    uploadedPath=`new-items/${crypto.randomUUID()}.${ext}`;
-    const {error:uploadError}=await db.storage.from(BUCKET).upload(uploadedPath,file,{contentType:file.type||"image/jpeg",upsert:false});
-    if(uploadError)throw uploadError;
+    if(!uploadedPath){
+      const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+      uploadedPath=`new-items/${crypto.randomUUID()}.${ext}`;
+      const {error:uploadError}=await db.storage.from(BUCKET).upload(uploadedPath,file,{contentType:file.type||"image/jpeg",upsert:false});
+      if(uploadError)throw uploadError;
+      row.dataset.uploadedPath=uploadedPath;
+      row.dataset.uploadState="uploaded";
+    }
+    stage="verify";
+    await verifySheetImageExists(uploadedPath);
+    row.dataset.uploadState="verified";
+
+    stage="rpc";
     const {error}=await db.rpc("admin_create_published_item",{
       p_name:name,p_category:category,p_item_part:itemPart,p_level:level,
       p_ability:ability,p_stats:stats,p_image_paths:[uploadedPath]
     });
     if(error)throw error;
+    delete row.dataset.uploadedPath;
+    delete row.dataset.uploadState;
+    if(fileInput)fileInput.value="";
     return name;
   }catch(err){
-    if(uploadedPath)await db.storage.from(BUCKET).remove([uploadedPath]);
-    throw err;
+    // Keep a successfully uploaded and verified file linked to this row for a safe retry.
+    // A network failure during RPC can be ambiguous: the database may already have committed.
+    if(stage==="upload"){
+      delete row.dataset.uploadedPath;delete row.dataset.uploadState;
+      if(fileInput)fileInput.value="";
+    }
+    if(stage==="verify"){
+      if(uploadedPath){try{await db.storage.from(BUCKET).remove([uploadedPath]);}catch(_){} }
+      delete row.dataset.uploadedPath;delete row.dataset.uploadState;
+      if(fileInput)fileInput.value="";
+    }
+    throw new Error(`แถว ${rowLabel}: ${sheetErrorMessage(stage,err)}`);
   }
 }
 function isSheetRowBlank(row){
@@ -695,7 +744,7 @@ function renderSbTiers(){
 }
 function addSbTier(pieces=3,stats={}){sbTierDraft.push({pieces,stats:{...stats}});renderSbTiers();}
 function buildSetBonusForm(){
-  $("#sbType").addEventListener("change",()=>{$("#sbEventNote").hidden=$("#sbType").value!=="limited_event";});
+  $("#sbType").addEventListener("change",()=>{$("#sbSchedule").hidden=$("#sbType").value!=="limited_event";});
   $("#sbGroup").addEventListener("change",populateSetBonusItems);
   $("#sbAddTier").addEventListener("click",()=>{const max=Math.max(0,...sbTierDraft.map(t=>Number(t.pieces)||0));addSbTier(max+3);});
   $("#sbTiers").addEventListener("input",e=>{const p=e.target.dataset.tierPieces;if(p!==undefined)sbTierDraft[Number(p)].pieces=Number(e.target.value);const raw=e.target.dataset.tierStat;if(raw){const [i,key]=raw.split(":");sbTierDraft[Number(i)].stats[key]=Number(e.target.value||0);}});
@@ -707,9 +756,10 @@ function populateSetBonusItems(){
   const rows=publishedItems.filter(x=>String(x.item_part||"").startsWith(prefix+"_"));
   $("#sbRequirements").innerHTML=rows.map(x=>`<option value="${escapeHtml(x.id)}" data-part="${escapeHtml(x.item_part)}">${escapeHtml(x.item_part)} · ${escapeHtml(x.name)}</option>`).join("");
 }
+function localDateTimeToISO(value){if(!value)return null;const d=new Date(value);if(!Number.isFinite(d.getTime()))return null;return d.toISOString();}
 function resetSetBonusForm(){
-  editingSetBonusId=null;["sbName","sbDescription"].forEach(id=>$("#"+id).value="");
-  $("#sbType").value="permanent";$("#sbGroup").value="nm";$("#sbActive").value="true";$("#sbEventNote").hidden=true;$("#sbRequirements").selectedIndex=-1;
+  editingSetBonusId=null;["sbName","sbDescription","sbStarts","sbEnds"].forEach(id=>$("#"+id).value="");
+  $("#sbType").value="permanent";$("#sbGroup").value="nm";$("#sbActive").value="true";$("#sbSchedule").hidden=true;$("#sbRequirements").selectedIndex=-1;
   sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึก Set Bonus";$("#sbMessage").textContent="";populateSetBonusItems();
 }
 async function loadSetBonusManager(){
@@ -723,11 +773,8 @@ async function saveSetBonus(){
   const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
   if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
-  // Limited Event: Admin ไม่ต้องกรอกวันเวลาเอง
-  // ส่งช่วงวันที่ครอบคลุมเพื่อให้ RPC รุ่นปัจจุบันที่บังคับ starts_at/ends_at ผ่าน validation;
-  // การเปิด/ปิดจริงควบคุมด้วย p_is_active เท่านั้น
-  const starts=type==="limited_event"?"2000-01-01T00:00:00.000Z":null;
-  const ends=type==="limited_event"?"9999-12-31T23:59:59.999Z":null;
+  const starts=type==="limited_event"?localDateTimeToISO($("#sbStarts").value):null,ends=type==="limited_event"?localDateTimeToISO($("#sbEnds").value):null;
+  if(type==="limited_event"&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){alert("กรุณากำหนดวันเวลาเริ่มต้นและสิ้นสุดให้ถูกต้อง");return;}
   const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)]))})).sort((a,b)=>a.pieces-b.pieces);
   if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
   if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
@@ -739,7 +786,7 @@ $("#sbSave")?.addEventListener("click",saveSetBonus);$("#sbCancel")?.addEventLis
 $("#sbList")?.addEventListener("click",async e=>{
   const edit=e.target.closest("[data-sb-edit]");
   if(edit){const row=($("#sbList")._rows||[]).find(x=>x.id===edit.dataset.sbEdit);if(!row)return;const {data:reqs,error}=await db.from("item_set_bonus_requirements").select("item_id,item_part").eq("set_bonus_id",row.id);if(error){alert(error.message);return;}
-    editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbEventNote").hidden=row.bonus_type!=="limited_event";$("#sbActive").value=String(!!row.is_active);
+    editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbSchedule").hidden=row.bonus_type!=="limited_event";$("#sbStarts").value=row.starts_at?new Date(row.starts_at).toISOString().slice(0,16):"";$("#sbEnds").value=row.ends_at?new Date(row.ends_at).toISOString().slice(0,16):"";$("#sbActive").value=String(!!row.is_active);
     const group=(reqs||[]).every(x=>x.item_part.startsWith("de_"))?"de":"nm";$("#sbGroup").value=group;populateSetBonusItems();const ids=new Set((reqs||[]).map(x=>x.item_id));[...$("#sbRequirements").options].forEach(o=>o.selected=ids.has(o.value));
     const stored=Array.isArray(row.stats?.tiers)?row.stats.tiers: [{pieces:(reqs||[]).length,stats:row.stats||{}}];sbTierDraft=stored.map(t=>({pieces:Number(t.pieces)||1,stats:{...(t.stats||{})}}));if(!sbTierDraft.length)sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึกการแก้ไข";$("#sbMessage").textContent="กำลังแก้ไข "+row.name;$("#setBonusManager").scrollIntoView({behavior:"smooth",block:"start"});return;
   }
