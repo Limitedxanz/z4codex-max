@@ -699,6 +699,11 @@ function populateSetBonusItems(){
   $("#sbRequirements").innerHTML=rows.map(x=>`<option value="${escapeHtml(x.id)}" data-part="${escapeHtml(x.item_part)}">${escapeHtml(x.item_part)} · ${escapeHtml(x.name)}</option>`).join("");
 }
 function localDateTimeToISO(value){if(!value)return null;const d=new Date(value);if(!Number.isFinite(d.getTime()))return null;return d.toISOString();}
+function formatSetBonusPeriod(starts,ends){
+  if(!starts&&!ends)return "ไม่กำหนดระยะเวลา";
+  const fmt=value=>value?new Intl.DateTimeFormat("th-TH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Bangkok"}).format(new Date(value)):"";
+  return `${fmt(starts)} – ${fmt(ends)}`;
+}
 function resetSetBonusForm(){
   editingSetBonusId=null;["sbName","sbDescription","sbStarts","sbEnds"].forEach(id=>$("#"+id).value="");
   $("#sbType").value="permanent";$("#sbGroup").value="nm";$("#sbActive").value="true";$("#sbSchedule").hidden=true;$("#sbRequirements").selectedIndex=-1;
@@ -708,15 +713,19 @@ async function loadSetBonusManager(){
   if(!canManagePublished())return;const host=$("#sbList");if(!host)return;host.innerHTML='<div class="loading">กำลังโหลด...</div>';
   const {data,error}=await db.from("item_set_bonuses").select("id,name,description,bonus_type,starts_at,ends_at,stats,is_active,created_at").order("created_at",{ascending:false});
   if(error){host.innerHTML=`<div class="empty error">${escapeHtml(error.message)}</div>`;return;}
-  host.innerHTML=(data||[]).map(x=>`<div class="sb-row"><div><strong>${escapeHtml(x.name)}</strong><br><small>${x.bonus_type==="permanent"?"Permanent":"Limited Event"} · ${(x.stats?.tiers||[]).length} ระดับ · ${x.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</small></div><div><button class="btn small" type="button" data-sb-edit="${x.id}">แก้ไข</button><button class="btn small danger" type="button" data-sb-delete="${x.id}">ลบ</button></div></div>`).join("")||'<div class="empty">ยังไม่มี Set Bonus</div>';host._rows=data||[];
+  host.innerHTML=(data||[]).map(x=>`<div class="sb-row"><div><strong>${escapeHtml(x.name)}</strong><br><small>${x.bonus_type==="permanent"?"Permanent":"Limited Event"} · ${formatSetBonusPeriod(x.starts_at,x.ends_at)} · ${(x.stats?.tiers||[]).length} ระดับ · ${x.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</small></div><div><button class="btn small" type="button" data-sb-edit="${x.id}">แก้ไข</button><button class="btn small danger" type="button" data-sb-delete="${x.id}">ลบ</button></div></div>`).join("")||'<div class="empty">ยังไม่มี Set Bonus</div>';host._rows=data||[];
 }
 async function saveSetBonus(){
   if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
   const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
   if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
-  const starts=type==="limited_event"?localDateTimeToISO($("#sbStarts").value):null,ends=type==="limited_event"?localDateTimeToISO($("#sbEnds").value):null;
-  if(type==="limited_event"&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){alert("กรุณากำหนดวันเวลาเริ่มต้นและสิ้นสุดให้ถูกต้อง");return;}
+  const startInput=$("#sbStarts").value.trim(),endInput=$("#sbEnds").value.trim();
+  const starts=type==="limited_event"?localDateTimeToISO(startInput):null;
+  const ends=type==="limited_event"?localDateTimeToISO(endInput):null;
+  // วันเวลาเป็นตัวเลือก: เว้นว่างทั้งคู่ได้ แต่ถ้ากรอกต้องกรอกครบและเวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น
+  if(type==="limited_event"&&(!!startInput!==!!endInput)){alert("หากต้องการกำหนดระยะเวลา กรุณากรอกทั้งวันเวลาเริ่มต้นและสิ้นสุด หรือเว้นว่างทั้งคู่");return;}
+  if(type==="limited_event"&&startInput&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){alert("วันเวลาไม่ถูกต้อง กรุณาตรวจสอบวันเริ่มต้นและวันสิ้นสุด");return;}
   const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)]))})).sort((a,b)=>a.pieces-b.pieces);
   if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
   if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
