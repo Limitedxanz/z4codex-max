@@ -380,7 +380,7 @@ body{
 <button class="btn ghost" id="close">ปิด</button>
 </div>
 <div class="tw"><table><thead><tr>
-<th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>ABILITY</th><th>ATTACK</th><th>DEFEND</th><th>HP</th><th>SP</th><th>CRI</th><th>Cri Dmg</th><th>All Attack</th><th>All Defend</th>
+<th>IMG</th><th>NAME ITEM</th><th>LEVEL</th><th>ABILITY</th><th>ATTACK</th><th>DEFEND</th><th>HP</th><th>SP</th><th>CRI</th><th>Cri Dmg</th><th>A.ATK</th><th>A.DEF</th>
 </tr></thead><tbody id="tb"></tbody></table><div class="empty" hidden="" id="empty"></div></div>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -625,7 +625,7 @@ function orbValue(it, target){
 // Set Bonus: separate matching for Normal Slot (nm_*) and DE Slot (de_*).
 let activeSetBonuses = [];
 let matchedSetBonuses = [];
-const SET_STAT_LABELS = {hit_atk:"Hit Attack",grip_atk:"Grip Attack",team_atk:"Team Attack",double_atk:"Double Attack",special_atk:"Special Attack",a_atk:"All Attack",hit_def:"Hit Defend",grip_def:"Grip Defend",team_def:"Team Defend",double_def:"Double Defend",special_def:"Special Defend",a_def:"All Defend",hp:"HP",sp:"SP",cri:"Cri",d_cri:"Cri Dmg",cri_dmg:"Cri Dmg"};
+const SET_STAT_LABELS = {hit_atk:"Hit ATK",grip_atk:"Grip ATK",team_atk:"Team ATK",double_atk:"Double ATK",special_atk:"Special ATK",a_atk:"A.ATK",hit_def:"Hit DEF",grip_def:"Grip DEF",team_def:"Team DEF",double_def:"Double DEF",special_def:"Special DEF",a_def:"A.DEF",hp:"HP",sp:"SP",cri:"Cri",d_cri:"Cri Dmg",cri_dmg:"Cri Dmg"};
 const SET_STAT_CLASSES = {hit_atk:"attack",grip_atk:"attack",team_atk:"attack",double_atk:"attack",special_atk:"attack",a_atk:"attack",hit_def:"defend",grip_def:"defend",team_def:"defend",double_def:"defend",special_def:"defend",a_def:"defend",hp:"hp",sp:"sp",cri:"cri",d_cri:"cri-dmg",cri_dmg:"cri-dmg"};
 async function loadSetBonuses(){
   try{
@@ -1095,8 +1095,8 @@ function rowHTML(it,idx){
     <td class="nm">${escHTML(it.name || it.title || "")}</td>
     <td class="lv-${escHTML(it.level)}">${escHTML(it.level)}</td>
     <td class="ability-text">${!isOrb && String(it.ability || "").trim() ? escHTML(it.ability).replace(/,\s*/g,",<br>").replace(/\r?\n/g,"<br>") : ""}</td>
-    <td>${isOrb ? orbAttack : `${line("a","Hit Attack",it.hit_atk)}${line("a","Grip Attack",it.grip_atk)}${line("a","Team Attack",it.team_atk)}${line("a","Double Attack",it.double_atk)}${line("a","Special Attack",it.special_atk)}`}</td>
-    <td>${isOrb ? orbDefend : `${line("d","Hit Defend",it.hit_def)}${line("d","Grip Defend",it.grip_def)}${line("d","Team Defend",it.team_def)}${line("d","Double Defend",it.double_def)}${line("d","Special Defend",it.special_def)}`}</td>
+    <td>${isOrb ? orbAttack : `${line("a","Hit ATK",it.hit_atk)}${line("a","Grip ATK",it.grip_atk)}${line("a","Team ATK",it.team_atk)}${line("a","Double ATK",it.double_atk)}${line("a","Special ATK",it.special_atk)}`}</td>
+    <td>${isOrb ? orbDefend : `${line("d","Hit DEF",it.hit_def)}${line("d","Grip DEF",it.grip_def)}${line("d","Team DEF",it.team_def)}${line("d","Double DEF",it.double_def)}${line("d","Special DEF",it.special_def)}`}</td>
     <td class="h">${isOrb ? orbCell("hp") : (n(it.hp)?"HP +"+it.hp:"")}</td>
     <td class="s">${isOrb ? orbCell("sp") : (n(it.sp)?"SP +"+it.sp:"")}</td>
     <td class="c">${isOrb ? orbCell("cri") : (n(it.cri)?it.cri:"")}</td>
