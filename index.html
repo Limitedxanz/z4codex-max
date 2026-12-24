@@ -50,6 +50,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{position:sticky;top:0;background:var(--hdr);color:#111;padding:9px 8px;text-align:center;font-weight:600}
 td{padding:8px;border-bottom:1px solid #1c1c1c;text-align:center;vertical-align:middle;line-height:1.5}
+/* Item picker: align stat values to the left; keep image, item name and level centered. */
+#dlg tbody td:nth-child(n+5){text-align:left}
 tbody tr{cursor:pointer}tbody tr:hover{background:#151515}
 td img{width:46px;height:46px;border:2px solid #c9a227;border-radius:4px;object-fit:cover;display:block;margin:auto}
 .nm{font-weight:600}.ability-text{min-width:150px;max-width:260px;color:#e8e8e8;text-align:left;white-space:normal;overflow-wrap:anywhere}
