@@ -776,13 +776,6 @@ function setBonusStatsHTML(stats){
   return Object.entries(stats||{}).filter(([key,value])=>SET_STAT_LABELS[key]&&Number.isFinite(Number(value))&&Number(value)!==0)
     .map(([key,value])=>`<span>${SET_STAT_LABELS[key]}: ${Number(value)>0?'+':''}${Number(value)}</span>`).join('')||'<span class="sb-no-stats">ยังไม่มีโบนัสในระดับนี้</span>';
 }
-function formatIndexSetBonusPeriod(starts,ends){
-  if(!starts&&!ends)return "";
-  const fmt=value=>value?new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Bangkok"}).format(new Date(value)):"";
-  if(starts&&ends)return `<div class="sb-overview-period">ระยะเวลา: ${escHTML(fmt(starts))} – ${escHTML(fmt(ends))}</div>`;
-  if(starts)return `<div class="sb-overview-period">เริ่ม: ${escHTML(fmt(starts))}</div>`;
-  return `<div class="sb-overview-period">สิ้นสุด: ${escHTML(fmt(ends))}</div>`;
-}
 function renderSetBonusDisplay(){
   const host=document.getElementById('setBonusDisplay');if(!host)return;
   // Keep all evaluated sets for stat calculation, but only display sets
@@ -797,13 +790,13 @@ function renderSetBonusDisplay(){
   const cards=visibleSetBonuses.map(set=>{
     const type=set.bonus_type==='limited_event'?'<span class="set-bonus-type event">Limited Event</span>':'<span class="set-bonus-type permanent">Permanent</span>';
     const tiers=set.unlocked.map(t=>`<div class="sb-overview-tier"><small>โบนัส ${t.pieces} ชิ้น</small><div class="set-bonus-stats">${setBonusStatsHTML(t.stats)}</div></div>`).join('');
-    return `<article class="set-bonus-card"><div class="sb-overview-name">${escHTML(set.name)}</div>${type}${formatIndexSetBonusPeriod(set.starts_at,set.ends_at)}<div class="set-bonus-piece-count">${escHTML(set.group)} · ต้องใส่ ${set.total} ชิ้น</div>${tiers}</article>`;
+    return `<article class="set-bonus-card"><div class="sb-overview-name">${escHTML(set.name)}</div>${type}<div class="set-bonus-piece-count">${escHTML(set.group)} · ต้องใส่ ${set.total} ชิ้น</div>${tiers}</article>`;
   }).join('');
   const incomplete=visibleSetBonuses.filter(set=>set.collected<set.total);
   const left=incomplete.map(set=>{
     const type=set.bonus_type==='limited_event'?'Limited Event':'Permanent';
     const tierList=set.unlocked.map(t=>`<div class="sb-progress-tier"><strong>โบนัสเมื่อใส่ครบ ${t.pieces} ชิ้น</strong><div class="set-bonus-stats">${setBonusStatsHTML(t.stats)}</div></div>`).join('');
-    return `<article class="sb-progress-card"><div class="sb-progress-title">${escHTML(set.name)}</div><div class="sb-progress-meta">${type} · ${escHTML(set.group)}</div>${formatIndexSetBonusPeriod(set.starts_at,set.ends_at)}<div class="sb-progress-count">จำนวนที่สวมใส่อยู่ปัจจุบัน <strong>${set.collected}</strong> / ${set.total} ชิ้น</div>${tierList}</article>`;
+    return `<article class="sb-progress-card"><div class="sb-progress-title">${escHTML(set.name)}</div><div class="sb-progress-meta">${type} · ${escHTML(set.group)}</div><div class="sb-progress-count">จำนวนที่สวมใส่อยู่ปัจจุบัน <strong>${set.collected}</strong> / ${set.total} ชิ้น</div>${tierList}</article>`;
   }).join('');
   const right=incomplete.map(set=>{
     const missing=(set.requirements||[]).filter(req=>!set.selectedIds.has(String(req.item_id)));

@@ -138,10 +138,7 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <label>กลุ่มอุปกรณ์<select id="sbGroup"><option value="nm">Normal Slot</option><option value="de">DE Slot</option></select></label>
 <label>สถานะ<select id="sbActive"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
 </div>
-<div class="form-grid" hidden="" id="sbSchedule">
-<label>วันและเวลาเริ่มต้น (เวลาไทย)<input id="sbStarts" type="datetime-local"/></label>
-<label>วันและเวลาสิ้นสุด (เวลาไทย)<input id="sbEnds" type="datetime-local"/></label>
-</div>
+<div hidden id="sbSchedule"><input id="sbStarts" type="hidden"/><input id="sbEnds" type="hidden"/></div>
 <label style="display:block;margin:10px 0">รายละเอียด<textarea id="sbDescription" placeholder="รายละเอียด Set Bonus (ไม่บังคับ)" rows="2"></textarea></label>
 <label style="display:block;margin:10px 0">เลือกไอเทมที่ต้องใส่ให้ครบ <span class="muted">เลือกได้หลายชิ้น แต่ต้องไม่ซ้ำ Item Part</span>
 <select id="sbRequirements" multiple="" size="8" style="width:100%;min-height:170px"></select>
@@ -713,19 +710,15 @@ async function loadSetBonusManager(){
   if(!canManagePublished())return;const host=$("#sbList");if(!host)return;host.innerHTML='<div class="loading">กำลังโหลด...</div>';
   const {data,error}=await db.from("item_set_bonuses").select("id,name,description,bonus_type,starts_at,ends_at,stats,is_active,created_at").order("created_at",{ascending:false});
   if(error){host.innerHTML=`<div class="empty error">${escapeHtml(error.message)}</div>`;return;}
-  host.innerHTML=(data||[]).map(x=>`<div class="sb-row"><div><strong>${escapeHtml(x.name)}</strong><br><small>${x.bonus_type==="permanent"?"Permanent":"Limited Event"} · ${formatSetBonusPeriod(x.starts_at,x.ends_at)} · ${(x.stats?.tiers||[]).length} ระดับ · ${x.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</small></div><div><button class="btn small" type="button" data-sb-edit="${x.id}">แก้ไข</button><button class="btn small danger" type="button" data-sb-delete="${x.id}">ลบ</button></div></div>`).join("")||'<div class="empty">ยังไม่มี Set Bonus</div>';host._rows=data||[];
+  host.innerHTML=(data||[]).map(x=>`<div class="sb-row"><div><strong>${escapeHtml(x.name)}</strong><br><small>${x.bonus_type==="permanent"?"Permanent":"Limited Event"} · ${(x.stats?.tiers||[]).length} ระดับ · สถานะ: ${x.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</small></div><div><button class="btn small" type="button" data-sb-edit="${x.id}">แก้ไข</button><button class="btn small danger" type="button" data-sb-delete="${x.id}">ลบ</button></div></div>`).join("")||'<div class="empty">ยังไม่มี Set Bonus</div>';host._rows=data||[];
 }
 async function saveSetBonus(){
   if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
   const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
   if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
-  const startInput=$("#sbStarts").value.trim(),endInput=$("#sbEnds").value.trim();
-  const starts=type==="limited_event"?localDateTimeToISO(startInput):null;
-  const ends=type==="limited_event"?localDateTimeToISO(endInput):null;
-  // วันเวลาเป็นตัวเลือก: เว้นว่างทั้งคู่ได้ แต่ถ้ากรอกต้องกรอกครบและเวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น
-  if(type==="limited_event"&&(!!startInput!==!!endInput)){alert("หากต้องการกำหนดระยะเวลา กรุณากรอกทั้งวันเวลาเริ่มต้นและสิ้นสุด หรือเว้นว่างทั้งคู่");return;}
-  if(type==="limited_event"&&startInput&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){alert("วันเวลาไม่ถูกต้อง กรุณาตรวจสอบวันเริ่มต้นและวันสิ้นสุด");return;}
+  // Set Bonus ใช้สถานะเปิด/ปิดโดย Admin เท่านั้น ไม่กำหนดช่วงเวลา
+  const starts=null,ends=null;
   const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)]))})).sort((a,b)=>a.pieces-b.pieces);
   if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
   if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
