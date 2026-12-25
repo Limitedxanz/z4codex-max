@@ -267,11 +267,16 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 #setBonusManager .sb-row button{margin-left:6px}
 @media(max-width:700px){#setBonusManager .form-grid,#setBonusManager #sbStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+
+<style>
+/* Privileged navigation stays hidden until Owner/Admin role is verified */
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <nav aria-label="Main navigation" class="site-nav">
 <a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a>
-<div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" href="item.html">Item Manage</a><a class="nav-link active" href="bonus-set.html">Bonus Set</a><a class="nav-link" href="admin.html">Admin</a></div>
+<div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" id="itemManageNav" href="item.html" hidden>Item Manage</a><a class="nav-link active" id="setBonusNav" href="bonus-set.html" hidden>Bonus Set</a><a class="nav-link" href="admin.html">Admin</a></div>
 </nav>
 <main class="container">
 <div id="accessState" style="margin:24px 0">
@@ -920,6 +925,8 @@ function showAccess(message, denied=false){
   $("#bonusManagerPage").hidden=true;
 }
 async function authorizeItemManager(session){
+  $("#itemManageNav").hidden=true;
+  $("#setBonusNav").hidden=true;
   $("#accessState").hidden=true;
   $("#bonusManagerPage").hidden=true;
   if(!session?.user){showAccess("กรุณาเข้าสู่ระบบด้วยบัญชี Owner หรือ Admin ก่อน");return;}
@@ -930,6 +937,8 @@ async function authorizeItemManager(session){
     showAccess("หน้านี้สงวนสิทธิ์เฉพาะ Owner และ Admin เท่านั้น",true);
     return;
   }
+  $("#itemManageNav").hidden=false;
+  $("#setBonusNav").hidden=false;
   const {data:items,error:itemsError}=await db.from("items").select("id,name,category,item_part,level,ability,status").eq("status","published").order("name",{ascending:true}).limit(1000);
   if(itemsError){showAccess("โหลดรายการไอเทมไม่สำเร็จ: "+itemsError.message,true);return;}
   publishedItems=items||[];
@@ -942,8 +951,14 @@ async function authorizeItemManager(session){
   if(error){showAccess("อ่านสถานะ Login ไม่สำเร็จ: "+error.message);return;}
   await authorizeItemManager(data.session);
 })();
-db.auth.onAuthStateChange(async(_event,session)=>{
-  if(!session){currentRole=null;publishedItems=[];showAccess("เซสชันหมดอายุหรือออกจากระบบแล้ว กรุณาเข้าสู่ระบบใหม่");}
+db.auth.onAuthStateChange((_event,session)=>{
+  if(!session){
+    currentRole=null;publishedItems=[];
+    $("#itemManageNav").hidden=true;$("#setBonusNav").hidden=true;
+    showAccess("เซสชันหมดอายุหรือออกจากระบบแล้ว กรุณาเข้าสู่ระบบใหม่");
+  }else{
+    setTimeout(()=>authorizeItemManager(session),0);
+  }
 });
 
 </script>

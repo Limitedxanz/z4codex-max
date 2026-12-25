@@ -23,9 +23,14 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <script>
 (function(){const host=document.createElement("div");host.className="z4-toast-host";host.setAttribute("aria-live","polite");document.addEventListener("DOMContentLoaded",()=>document.body.appendChild(host));const nativeAlert=window.alert.bind(window);window.alert=function(message){const n=document.createElement("div");n.className="z4-toast";n.textContent=String(message??"");if(/ไม่สำเร็จ|ผิดพลาด|error|failed/i.test(n.textContent))n.classList.add("error");else n.classList.add("success");(host.isConnected?host:document.body.appendChild(host)).appendChild(n);setTimeout(()=>n.remove(),3600);};})();
 </script>
+
+<style>
+/* Privileged navigation stays hidden until Owner/Admin role is verified */
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
-<nav aria-label="Main navigation" class="site-nav"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" href="item.html">Item Manage</a><a class="nav-link" href="bonus-set.html">Bonus Set</a><a class="nav-link active" href="admin.html">Admin</a></div></nav>
+<nav aria-label="Main navigation" class="site-nav"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" id="itemManageNav" href="item.html" hidden>Item Manage</a><a class="nav-link" id="setBonusNav" href="bonus-set.html" hidden>Bonus Set</a><a class="nav-link active" href="admin.html">Admin</a></div></nav>
 <main class="container">
 <section class="login-wrap panel" id="loginView">
 <div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Admin Dashboard</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
@@ -93,6 +98,8 @@ const statusNames = {pending:"รอตรวจสอบ",in_review:"กำล�
 function show(view){["loginView","deniedView","dashboardView"].forEach(id=>$("#"+id).classList.toggle("hidden",id!==view));}
 function setLoginMessage(message,isError=false){const el=$("#loginMessage");el.textContent=message;el.classList.toggle("error",isError);}
 async function checkAdmin(session){
+  if($("#itemManageNav"))$("#itemManageNav").hidden=true;
+  if($("#setBonusNav"))$("#setBonusNav").hidden=true;
   currentUser=session?.user||null;
   if(!currentUser){show("loginView");return;}
   $("#userEmail").textContent=currentUser.email||"Admin";
@@ -101,8 +108,9 @@ async function checkAdmin(session){
   if(!data){show("deniedView");return;}
   currentRole=String(data.role||"").toLowerCase();
   const itemManageNav=$("#itemManageNav");
-  if(itemManageNav) itemManageNav.hidden=!["owner","admin"].includes(currentRole);
-  if($("#setBonusNav")) $("#setBonusNav").hidden=!["owner","admin"].includes(currentRole);
+  const canSeeManagerTabs=["owner","admin"].includes(currentRole);
+  if(itemManageNav) itemManageNav.hidden=!canSeeManagerTabs;
+  if($("#setBonusNav")) $("#setBonusNav").hidden=!canSeeManagerTabs;
   show("dashboardView");
   await Promise.all([loadSubmissions(),loadPublishedItems()]);
 }
