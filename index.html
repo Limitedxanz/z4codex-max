@@ -178,7 +178,8 @@ body{
   min-height:100vh;
 }
 .hero{max-width:1000px;margin:0 auto 14px;text-align:center}
-.hero img{display:block;width:min(1200px,98%);height:auto;margin:0 auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.65))}
+.hero img{display:block;width:min(900px,78%);height:auto;margin:0 auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.65))}
+@media(max-width:600px){.hero img{width:min(680px,86%)}}
 .wrap .board,.ab{background:rgba(16,16,16,.93);border:1px solid rgba(255,255,255,.08);border-radius:18px;box-shadow:0 10px 36px rgba(0,0,0,.55)}
 .wrap{gap:18px}
 @media(max-width:820px){body{background-attachment:scroll}}
@@ -913,8 +914,7 @@ function bonus(){
 const GROUPS = [
   ["ATTACK", [["Hit Atk","hit_atk"],["Grip Atk","grip_atk"],["Team Atk","team_atk"],["Double Atk","double_atk"],["Special Atk","special_atk"]]],
   ["DEFEND", [["Hit Def","hit_def"],["Grip Def","grip_def"],["Team Def","team_def"],["Double Def","double_def"],["Special Def","special_def"]]],
-  ["HP & SP", [["HP","hp"],["SP","sp"]]],
-  ["OTHER", [["Cri","cri","%"],["Cri Dmg","d_cri","%"]]]
+  ["OTHER", [["HP","hp"],["SP","sp"],["Cri","cri","%"],["Cri Dmg","d_cri","%"]]]
 ];
 const fmt = (v,u) => u ? (Math.round(v*10)/10).toFixed(1) + u : String(Math.round(v));
 
@@ -952,11 +952,11 @@ function renderPanel(){
     return `<div class="st"><span class="nm2">${label}</span><span class="v ${totalClass}">${fmt(total,u)}</span>` +
       `<span class="p ${addClass}">${addText}</span></div>`;
   }).join("");
-  const [atkG, defG, hpG, otherG] = GROUPS;
+  const [atkG, defG, otherG] = GROUPS;
   $("#panel").innerHTML =
     `<div class="grp"><h3>${atkG[0]}</h3>${rowsHTML(atkG[1])}</div>` +
     `<div class="grp"><h3>${defG[0]}</h3>${rowsHTML(defG[1])}</div>` +
-    `<div class="grp"><h3>${hpG[0]}</h3>${rowsHTML(hpG[1])}<h3 class="sub">${otherG[0]}</h3>${rowsHTML(otherG[1])}</div>`;
+    `<div class="grp"><h3>${otherG[0]}</h3>${rowsHTML(otherG[1])}</div>`;
   const vipButton = $("#vipToggle");
   if(vipButton){
     vipButton.setAttribute("aria-pressed", vipActive ? "true" : "false");
