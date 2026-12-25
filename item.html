@@ -306,10 +306,23 @@ async function loadPublishedItems(){
   renderPublishedItems();
   $("#publishedCount").textContent=`แสดง ${publishedItems.length.toLocaleString("th-TH")} รายการจาก Supabase · ${canManagePublished()?"สิทธิ์แก้ไข: Owner/Admin":"สิทธิ์ดูอย่างเดียว"}`;
 }
-function refreshPublishedFilterOptions(){
+function publishedPartsForCategory(category){
+  const rows=publishedItems.filter(x=>category==="all"||x.category===category);
+  return [...new Set(rows.map(x=>String(x.item_part||"").trim()).filter(Boolean))]
+    .filter(part=>{
+      if(category==="Normal") return part.startsWith("nm_");
+      if(category==="DE") return part.startsWith("de_");
+      if(category==="Orb") return part==="orb"||part.endsWith("_orb");
+      if(category==="Title") return part==="title"||part==="nickname";
+      if(category==="Set") return part==="set";
+      return true;
+    }).sort();
+}
+function refreshPublishedFilterOptions(preserveSelection=true){
   const part=$("#publishedPart"); if(!part)return;
-  const selected=part.value||"all";
-  const values=[...new Set(publishedItems.map(x=>x.item_part).filter(Boolean))].sort();
+  const category=$("#publishedCategory")?.value||"all";
+  const selected=preserveSelection?(part.value||"all"):"all";
+  const values=publishedPartsForCategory(category);
   part.innerHTML='<option value="all">ทุก Item Part</option>'+values.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
   part.value=values.includes(selected)?selected:"all";
 }
@@ -356,7 +369,11 @@ function renderPublishedItems(){
 }
 $("#refreshPublished")?.addEventListener("click",loadPublishedItems);
 $("#publishedSearch")?.addEventListener("input",renderPublishedItems);
-["#publishedCategory","#publishedPart","#publishedLevel"].forEach(sel=>$(sel)?.addEventListener("change",renderPublishedItems));
+$("#publishedCategory")?.addEventListener("change",()=>{
+  refreshPublishedFilterOptions(false);
+  renderPublishedItems();
+});
+["#publishedPart","#publishedLevel"].forEach(sel=>$(sel)?.addEventListener("change",renderPublishedItems));
 $("#togglePublished")?.addEventListener("click",()=>{const host=$("#publishedQueue"),tools=$("#publishedSearch").parentElement;const hidden=host.classList.toggle("hidden");tools.classList.toggle("hidden",hidden);$("#publishedCount").classList.toggle("hidden",hidden);$("#togglePublished").textContent=hidden?"แสดงรายการ":"ซ่อนรายการ";});
 let publishedOrderDirty=false;
 let draggedPublishedId=null;
