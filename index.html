@@ -688,14 +688,27 @@ function evaluateSetBonuses(){
   for(const set of activeSetBonuses){
     const reqs=set.requirements||[];
     if(!reqs.length) continue;
-    const isNormal=reqs.every(r=>String(r.item_part||"").startsWith("nm_"));
-    const isDE=reqs.every(r=>String(r.item_part||"").startsWith("de_"));
-    if(!isNormal&&!isDE) continue;
+    // Count matches against both equipment pools first. This also supports
+    // one-piece/special-only sets and older requirement rows with legacy item_part values.
+    const normalCollected=reqs.filter(r=>r.item_id!=null&&selectedNormal.has(String(r.item_id))).length;
+    const deCollected=reqs.filter(r=>r.item_id!=null&&selectedDE.has(String(r.item_id))).length;
+    const parts=reqs.map(r=>String(r.item_part||"").trim().toLowerCase());
+    const allNormal=parts.every(p=>p.startsWith("nm_"));
+    const allDE=parts.every(p=>p.startsWith("de_"));
+    let isNormal=allNormal;
+    let isDE=allDE;
+    if(!isNormal&&!isDE){
+      if(normalCollected>deCollected) isNormal=true;
+      else if(deCollected>normalCollected) isDE=true;
+      else if(parts.some(p=>p.startsWith("nm_"))&&!parts.some(p=>p.startsWith("de_"))) isNormal=true;
+      else if(parts.some(p=>p.startsWith("de_"))&&!parts.some(p=>p.startsWith("nm_"))) isDE=true;
+      else continue;
+    }
     const selected=isNormal?selectedNormal:selectedDE;
-    const collected=reqs.filter(r=>selected.has(String(r.item_id))).length;
+    const collected=isNormal?normalCollected:deCollected;
     const tiers=Array.isArray(set.stats?.tiers)&&set.stats.tiers.length
       ? set.stats.tiers.map(t=>({pieces:Number(t.pieces)||0,stats:t.stats||{},special_ability:String(t.special_ability||"")})).filter(t=>t.pieces>0).sort((a,b)=>a.pieces-b.pieces)
-      : [{pieces:reqs.length,stats:set.stats||{}}];
+      : [{pieces:reqs.length,stats:set.stats||{},special_ability:String(set.stats?.special_ability||"")}];
     const cumulative={};
     const unlocked=[];
     for(const tier of tiers){
