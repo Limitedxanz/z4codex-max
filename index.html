@@ -800,7 +800,7 @@ function toggleSetBonusDetails(){
 }
 function setBonusStatsHTML(stats){
   return Object.entries(stats||{}).filter(([key,value])=>SET_STAT_LABELS[key]&&Number.isFinite(Number(value))&&Number(value)!==0)
-    .map(([key,value])=>`<span class="sb-stat sb-stat-${SET_STAT_CLASSES[key]||'other'}">${SET_STAT_LABELS[key]} +${Number(value)}</span>`).join('')||'<span class="sb-no-stats">ยังไม่มีโบนัสในระดับนี้</span>';
+    .map(([key,value])=>`<span class="sb-stat sb-stat-${SET_STAT_CLASSES[key]||'other'}">${SET_STAT_LABELS[key]} +${Number(value)}</span>`).join('');
 }
 function setBonusSpecialAbilityHTML(tier){
   const value=String(tier?.special_ability||"").trim();
