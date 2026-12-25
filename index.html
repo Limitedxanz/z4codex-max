@@ -802,6 +802,10 @@ function setBonusStatsHTML(stats){
   return Object.entries(stats||{}).filter(([key,value])=>SET_STAT_LABELS[key]&&Number.isFinite(Number(value))&&Number(value)!==0)
     .map(([key,value])=>`<span class="sb-stat sb-stat-${SET_STAT_CLASSES[key]||'other'}">${SET_STAT_LABELS[key]} +${Number(value)}</span>`).join('')||'<span class="sb-no-stats">ยังไม่มีโบนัสในระดับนี้</span>';
 }
+function setBonusSpecialAbilityHTML(tier){
+  const value=String(tier?.special_ability||"").trim();
+  return value?`<div class="sb-special-ability"><strong>Special Ability</strong><span>${escHTML(value).replace(/\n/g,"<br>")}</span></div>`:"";
+}
 function renderSetBonusDisplay(){
   const host=document.getElementById('setBonusDisplay');if(!host)return;
   // Keep all evaluated sets for stat calculation, but only display sets
@@ -815,13 +819,13 @@ function renderSetBonusDisplay(){
   if(!visibleSetBonuses.length){host.innerHTML='';return;}
   const cards=visibleSetBonuses.map(set=>{
     const type=set.bonus_type==='limited_event'?'<span class="set-bonus-type event">Limited Event</span>':'<span class="set-bonus-type permanent">Permanent</span>';
-    const tiers=set.unlocked.map(t=>`<div class="sb-overview-tier"><small>โบนัส ${t.pieces} ชิ้น</small><div class="set-bonus-stats">${setBonusStatsHTML(t.stats)}</div></div>`).join('');
+    const tiers=set.unlocked.map(t=>`<div class="sb-overview-tier"><small>โบนัส ${t.pieces} ชิ้น</small><div class="set-bonus-stats">${setBonusStatsHTML(t.stats)}</div>${setBonusSpecialAbilityHTML(t)}</div>`).join('');
     return `<article class="set-bonus-card"><div class="sb-overview-name">${escHTML(set.name)}</div>${type}<div class="set-bonus-piece-count">${escHTML(set.group)} · ต้องใส่ ${set.total} ชิ้น</div>${tiers}</article>`;
   }).join('');
   const incomplete=visibleSetBonuses.filter(set=>set.collected<set.total);
   const left=incomplete.map(set=>{
     const type=set.bonus_type==='limited_event'?'Limited Event':'Permanent';
-    const tierList=set.unlocked.map(t=>`<div class="sb-progress-tier"><strong>โบนัสเมื่อใส่ครบ ${t.pieces} ชิ้น</strong><div class="set-bonus-stats">${setBonusStatsHTML(t.stats)}</div></div>`).join('');
+    const tierList=set.unlocked.map(t=>`<div class="sb-progress-tier"><strong>โบนัสเมื่อใส่ครบ ${t.pieces} ชิ้น</strong><div class="set-bonus-stats">${setBonusStatsHTML(t.stats)}</div>${setBonusSpecialAbilityHTML(t)}</div>`).join('');
     return `<article class="sb-progress-card"><div class="sb-progress-title">${escHTML(set.name)}</div><div class="sb-progress-meta">${type} · ${escHTML(set.group)}</div><div class="sb-progress-count">จำนวนที่สวมใส่อยู่ปัจจุบัน <strong>${set.collected}</strong> / ${set.total} ชิ้น</div>${tierList}</article>`;
   }).join('');
   const right=incomplete.map(set=>{
@@ -1523,7 +1527,7 @@ window.addEventListener("beforeunload", persistState);
     #z4DonateNpcWidget .z4-npc-link { transition: none; }
   }
 .sb-overview-period{font-size:11px;color:#c9a84d;margin:5px 0 8px;line-height:1.5}
-.sb-overview-tier .set-bonus-stats span.sb-stat,.sb-progress-tier .set-bonus-stats span.sb-stat{display:block;padding:0;background:none;font-size:14px;font-weight:500;line-height:1.45}.set-bonus-stats .sb-stat-attack{color:#ff9100!important}.set-bonus-stats .sb-stat-defend{color:#00ffbe!important}.set-bonus-stats .sb-stat-hp{color:#ff374b!important}.set-bonus-stats .sb-stat-sp{color:#4691ff!important}.set-bonus-stats .sb-stat-cri{color:#ffdc00!important}.set-bonus-stats .sb-stat-cri-dmg{color:#ff69be!important}
+.sb-special-ability{display:flex;flex-direction:column;gap:4px;margin-top:7px;padding:8px 10px;border:1px solid rgba(255,196,0,.28);border-radius:7px;background:rgba(255,196,0,.06);color:#e9e1ce;font-size:13px;line-height:1.5}.sb-special-ability strong{color:#ffc400;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.sb-special-ability span{white-space:normal;overflow-wrap:anywhere}.sb-overview-tier .set-bonus-stats span.sb-stat,.sb-progress-tier .set-bonus-stats span.sb-stat{display:block;padding:0;background:none;font-size:14px;font-weight:500;line-height:1.45}.set-bonus-stats .sb-stat-attack{color:#ff9100!important}.set-bonus-stats .sb-stat-defend{color:#00ffbe!important}.set-bonus-stats .sb-stat-hp{color:#ff374b!important}.set-bonus-stats .sb-stat-sp{color:#4691ff!important}.set-bonus-stats .sb-stat-cri{color:#ffdc00!important}.set-bonus-stats .sb-stat-cri-dmg{color:#ff69be!important}
 </style>
 <aside aria-label="สนับสนุน Z4 Codex" id="z4DonateNpcWidget">
 <a aria-label="คลิกเพื่อสนับสนุน Z4 Codex ผ่าน EasyDonate (เปิดแท็บใหม่)" class="z4-npc-link" href="https://ezdn.app/z4codex" rel="noopener noreferrer" target="_blank" title="คลิกเพื่อสนับสนุน Z4 Codex">

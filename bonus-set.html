@@ -144,7 +144,7 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <select id="sbRequirements" multiple="" size="8" style="width:100%;min-height:170px"></select>
 </label>
 <h3>Piece Count Bonus (โบนัสสะสมตามจำนวนชิ้น)</h3>
-<p class="muted">กำหนดจำนวนชิ้นและ Ability ของแต่ละระดับ โดยโบนัสทุกระดับที่ปลดล็อกจะนำมาบวกสะสมกัน</p>
+<p class="muted">กำหนดค่าสเตตัสที่นำไปคำนวณสะสม และ Special Ability ที่แสดงเป็นข้อความเท่านั้น (ไม่ถูกนำไปคำนวณในตาราง Ability หลัก)</p>
 <div id="sbTiers" style="display:grid;gap:10px"></div>
 <button class="btn secondary" id="sbAddTier" style="margin-top:8px" type="button">+ เพิ่มระดับจำนวนชิ้น</button>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -679,14 +679,14 @@ const SB_FIELDS=[["Hit Atk","hit_atk"],["Grip Atk","grip_atk"],["Team Atk","team
 let sbTierDraft=[];
 function renderSbTiers(){
   const root=$("#sbTiers");if(!root)return;
-  root.innerHTML=sbTierDraft.map((tier,i)=>`<section class="panel sb-tier-row" data-tier-index="${i}" style="padding:12px;border:1px solid #6b5015"><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><strong style="color:#ffc400">ระดับโบนัส ${i+1}</strong><label style="max-width:180px">จำนวนชิ้นที่ต้องสะสม<input type="number" min="1" max="30" step="1" data-tier-pieces="${i}" value="${tier.pieces}"></label><button class="btn small danger" type="button" data-tier-remove="${i}" ${sbTierDraft.length<=1?"disabled":""}>ลบระดับ</button></div><div class="form-grid">${SB_FIELDS.map(([label,key])=>`<label>${label}<input type="number" step="${["cri","d_cri"].includes(key)?"0.1":"1"}" data-tier-stat="${i}:${key}" value="${Number(tier.stats?.[key]??0)}"></label>`).join("")}</div></section>`).join("");
+  root.innerHTML=sbTierDraft.map((tier,i)=>`<section class="panel sb-tier-row" data-tier-index="${i}" style="padding:12px;border:1px solid #6b5015"><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><strong style="color:#ffc400">ระดับโบนัส ${i+1}</strong><label style="max-width:180px">จำนวนชิ้นที่ต้องสะสม<input type="number" min="1" max="30" step="1" data-tier-pieces="${i}" value="${tier.pieces}"></label><button class="btn small danger" type="button" data-tier-remove="${i}" ${sbTierDraft.length<=1?"disabled":""}>ลบระดับ</button></div><div class="form-grid">${SB_FIELDS.map(([label,key])=>`<label>${label}<input type="number" step="${["cri","d_cri"].includes(key)?"0.1":"1"}" data-tier-stat="${i}:${key}" value="${Number(tier.stats?.[key]??0)}"></label>`).join("")}</div><label class="sb-special-field" style="display:block;margin-top:12px;color:#e7c45c">Special Ability <small style="color:#aaa;font-weight:400">(แสดงเป็นข้อความใน Bonus Set เท่านั้น ไม่รวมคำนวณ Ability หลัก)</small><textarea rows="2" maxlength="1000" data-tier-special="${i}" placeholder="เช่น เมื่อโจมตีมีโอกาสทำให้ศัตรูติดสถานะ...">${escapeHtml(tier.special_ability||"")}</textarea></label></section>`).join("");
 }
 function addSbTier(pieces=3,stats={}){sbTierDraft.push({pieces,stats:{...stats}});renderSbTiers();}
 function buildSetBonusForm(){
   $("#sbType").addEventListener("change",()=>{$("#sbSchedule").hidden=$("#sbType").value!=="limited_event";});
   $("#sbGroup").addEventListener("change",populateSetBonusItems);
   $("#sbAddTier").addEventListener("click",()=>{const max=Math.max(0,...sbTierDraft.map(t=>Number(t.pieces)||0));addSbTier(max+3);});
-  $("#sbTiers").addEventListener("input",e=>{const p=e.target.dataset.tierPieces;if(p!==undefined)sbTierDraft[Number(p)].pieces=Number(e.target.value);const raw=e.target.dataset.tierStat;if(raw){const [i,key]=raw.split(":");sbTierDraft[Number(i)].stats[key]=Number(e.target.value||0);}});
+  $("#sbTiers").addEventListener("input",e=>{const p=e.target.dataset.tierPieces;if(p!==undefined)sbTierDraft[Number(p)].pieces=Number(e.target.value);const raw=e.target.dataset.tierStat;if(raw){const [i,key]=raw.split(":");sbTierDraft[Number(i)].stats[key]=Number(e.target.value||0);}const special=e.target.dataset.tierSpecial;if(special!==undefined)sbTierDraft[Number(special)].special_ability=e.target.value;});
   $("#sbTiers").addEventListener("click",e=>{const b=e.target.closest("[data-tier-remove]");if(!b||sbTierDraft.length<=1)return;sbTierDraft.splice(Number(b.dataset.tierRemove),1);renderSbTiers();});
   addSbTier(3);populateSetBonusItems();
 }
@@ -719,7 +719,7 @@ async function saveSetBonus(){
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
   // Set Bonus ใช้สถานะเปิด/ปิดโดย Admin เท่านั้น ไม่กำหนดช่วงเวลา
   const starts=null,ends=null;
-  const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)]))})).sort((a,b)=>a.pieces-b.pieces);
+  const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)])),special_ability:String(t.special_ability||"").trim()})).sort((a,b)=>a.pieces-b.pieces);
   if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
   if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
   const requirements=selected.map(o=>({item_id:o.value,item_part:o.dataset.part}));
@@ -732,7 +732,7 @@ $("#sbList")?.addEventListener("click",async e=>{
   if(edit){const row=($("#sbList")._rows||[]).find(x=>x.id===edit.dataset.sbEdit);if(!row)return;const {data:reqs,error}=await db.from("item_set_bonus_requirements").select("item_id,item_part").eq("set_bonus_id",row.id);if(error){alert(error.message);return;}
     editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbSchedule").hidden=row.bonus_type!=="limited_event";$("#sbStarts").value=row.starts_at?new Date(row.starts_at).toISOString().slice(0,16):"";$("#sbEnds").value=row.ends_at?new Date(row.ends_at).toISOString().slice(0,16):"";$("#sbActive").value=String(!!row.is_active);
     const group=(reqs||[]).every(x=>x.item_part.startsWith("de_"))?"de":"nm";$("#sbGroup").value=group;populateSetBonusItems();const ids=new Set((reqs||[]).map(x=>x.item_id));[...$("#sbRequirements").options].forEach(o=>o.selected=ids.has(o.value));
-    const stored=Array.isArray(row.stats?.tiers)?row.stats.tiers: [{pieces:(reqs||[]).length,stats:row.stats||{}}];sbTierDraft=stored.map(t=>({pieces:Number(t.pieces)||1,stats:{...(t.stats||{})}}));if(!sbTierDraft.length)sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึกการแก้ไข";$("#sbMessage").textContent="กำลังแก้ไข "+row.name;$("#setBonusManager").scrollIntoView({behavior:"smooth",block:"start"});return;
+    const stored=Array.isArray(row.stats?.tiers)?row.stats.tiers: [{pieces:(reqs||[]).length,stats:row.stats||{}}];sbTierDraft=stored.map(t=>({pieces:Number(t.pieces)||1,stats:{...(t.stats||{})},special_ability:String(t.special_ability||"")}));if(!sbTierDraft.length)sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึกการแก้ไข";$("#sbMessage").textContent="กำลังแก้ไข "+row.name;$("#setBonusManager").scrollIntoView({behavior:"smooth",block:"start"});return;
   }
   const del=e.target.closest("[data-sb-delete]");if(del){if(!confirm("ยืนยันลบ Set Bonus นี้?"))return;const {error}=await db.rpc("admin_delete_item_set_bonus",{p_id:del.dataset.sbDelete});if(error){alert("ลบไม่สำเร็จ: "+error.message);return;}alert("ลบ Set Bonus แล้ว");await loadSetBonusManager();}
 });
