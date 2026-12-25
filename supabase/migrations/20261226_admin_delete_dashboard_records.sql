@@ -37,13 +37,8 @@ begin
     raise exception 'Submission not found';
   end if;
 
-  if not (
-    (v_submission.submission_type = 'add_item' and v_submission.status = 'approved')
-    or
-    (v_submission.submission_type = 'feedback' and v_submission.status = 'reviewed')
-  ) then
-    raise exception 'Only approved items or read Feedback can be deleted';
-  end if;
+  -- Owner/Admin may delete dashboard submissions in every workflow status.
+  -- Authorization is enforced here, not only by hiding the UI button.
 
   -- Preserve paths so the caller can remove the corresponding Storage objects.
   v_paths := coalesce(v_submission.image_paths, array[]::text[]);

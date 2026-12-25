@@ -16,6 +16,31 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.details{grid-template-columns:1fr}.item-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.item-stats-column{gap:5px}.images img{width:82px;height:82px}.panel{padding:16px}.toolbar{grid-template-columns:1fr}.site-nav{margin:10px 10px 16px}.container{width:calc(100% - 20px)}}
 
 .published-readonly{margin-top:12px;border:1px solid rgba(102,173,255,.35);background:rgba(102,173,255,.08);color:#9bc9ff;padding:10px 12px;border-radius:9px;font-size:13px}.manager-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,190px);gap:10px;margin:14px 0}.manager-card{background:#101010;border:1px solid #383838;border-radius:12px;padding:16px}.manager-card h3{margin:0 0 5px}.manager-meta{font-size:11px;color:var(--muted);margin-bottom:12px}.manager-card .edit-panel{margin-top:10px}.manager-card .manager-images{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.manager-card .manager-images img{width:86px;height:86px;object-fit:contain;background:#080808;border:1px solid #6b4a12;border-radius:8px}.manager-image-actions{display:flex;gap:3px;margin-top:4px}.manager-image-actions button{border:1px solid #51401f;background:#211b10;color:#ffd36b;border-radius:5px;padding:3px 7px;font-size:10px}.manager-image-actions button:disabled{opacity:.3;cursor:not-allowed}.manager-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}@media(max-width:650px){.manager-tools{grid-template-columns:1fr}}
+
+/* Compact dashboard submission cards */
+.submission{padding:10px 12px;border-radius:10px}
+.submission-head{min-height:58px;gap:10px;padding-right:112px}
+.submission-hero{gap:10px;align-items:center}
+.hero-images{max-width:112px;gap:5px}
+.hero-images .edit-image,.hero-images img{width:58px;height:58px}
+.submission h3,.submission-head h3{font-size:14px;margin-bottom:3px}
+.submission-head .badge{top:10px;right:10px}
+.details{margin-top:8px;gap:8px}
+.message{font-size:11px;line-height:1.5}
+.item-stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px}
+.stat-cell{padding:5px 7px;font-size:10px;min-height:28px}
+.edit-panel{margin-top:9px;padding:9px}
+.edit-panel>strong{font-size:13px}
+.edit-grid{gap:5px}
+.edit-grid input{padding:5px 7px;font-size:11px}
+.image-tools{margin-top:6px}
+.edit-images{margin:6px 0}
+.classification-editor{margin-top:8px;gap:7px}
+.submission .btn-row{gap:6px;margin-top:8px}
+.submission .btn{padding:6px 9px;font-size:10px}
+@media(max-width:1000px){.item-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.submission{padding:9px}.submission-head{min-height:0;padding-right:0;padding-top:24px}.submission-hero{flex-direction:row;align-items:center}.hero-images{max-width:70px}.hero-images .edit-image,.hero-images img{width:54px;height:54px}.item-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 <style>
 .z4-toast-host{position:fixed;top:16px;right:16px;z-index:200000;display:grid;gap:8px;pointer-events:none}.z4-toast{max-width:min(380px,calc(100vw - 32px));padding:11px 15px;border-radius:10px;background:#171717;color:#fff;border:1px solid #9b741d;box-shadow:0 8px 28px #0009;font-size:13px}.z4-toast.error{border-color:#d34a42}.z4-toast.success{border-color:#1d9b68}@media(max-width:600px){.z4-toast-host{top:8px;left:8px;right:8px}.z4-toast{max-width:none}}
@@ -378,14 +403,15 @@ function renderQueue(){
 }
 function cardHtml(x){
   const isItem=x.submission_type==="add_item";
-  const editable=isItem;
+  const canManageAll=["owner","admin"].includes(currentRole);
+  const editable=isItem&&(!x._publishedItemId||canManageAll);
   const sourceStats=x._publishedItemId?x._publishedStats:x;
   const stats=isItem?`<div class="item-stats" data-stats-wrap="${x.id}">${statColumns.map(([label,key])=>`<div class="stat-cell"><span>${label}</span><b>${escapeHtml(Number(((key==="d_cri" || key==="cri_dmg") ? (sourceStats.d_cri ?? sourceStats.cri_dmg) : sourceStats[key]) ?? 0).toLocaleString("en-US"))}</b></div>`).join("")}</div>`:'';
   const isPublished=!!x._publishedItemId;
-  const imgs=(x._imageUrls||[]).map((url,i)=>`<div class="edit-image"><a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="ภาพไอเทม ${i+1}" loading="lazy"></a>${isPublished?'':`<button type="button" data-remove-image="${x.id}" data-index="${i}">ลบ</button>`}</div>`).join("");
+  const imgs=(x._imageUrls||[]).map((url,i)=>`<div class="edit-image"><a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="ภาพไอเทม ${i+1}" loading="lazy"></a>${(isPublished&&!canManageAll)?'':`<button type="button" data-remove-image="${x.id}" data-index="${i}">ลบ</button>`}</div>`).join("");
   const editStats=EDIT_STATS.map(key=>`<label>${STAT_LABELS[key]}<input type="number" step="any" data-edit-stat="${key}" data-id="${x.id}" value="${escapeHtml(sourceStats?.[key]??(key==="cri_dmg"?sourceStats?.d_cri:0)??0)}"></label>`).join("");
-  const editor=editable&&!isPublished?`<div class="edit-panel"><strong>แก้ไขข้อมูลไอเทม (รออนุมัติ)</strong><label>ชื่อไอเทม<input class="edit-name" data-edit-name="${x.id}" value="${escapeHtml(x.item_name||"")}" maxlength="200"></label>${x.category==="Title"?`<div class="edit-grid" style="margin-top:10px">${editStats}</div>`:""}<div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-add-images="${x.id}"></label><span class="meta">PNG/JPG/WEBP/GIF · ไม่เกิน 5 MB ต่อไฟล์</span></div><div class="edit-images" data-image-list="${x.id}"><span class="meta">รูปภาพที่แสดงอยู่ด้านบน สามารถกดลบได้</span></div><div class="btn-row"><button type="button" class="btn small" data-save-content="${x.id}">บันทึกการแก้ไข</button></div></div>`:"";
-  const publishedNotice=isPublished?'<div class="notice published-readonly">รายการนี้เผยแพร่แล้ว · จัดการผ่านส่วน Published Item Manager ด้านบน</div>':"";
+  const editor=editable?`<div class="edit-panel"><strong>แก้ไขข้อมูลไอเทม</strong><label>ชื่อไอเทม<input class="edit-name" data-edit-name="${x.id}" value="${escapeHtml(x.item_name||"")}" maxlength="200"></label>${`<div class="edit-grid" style="margin-top:10px">${editStats}</div>`}<div class="image-tools"><label style="margin:0">เพิ่มรูปภาพ<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-add-images="${x.id}"></label><span class="meta">PNG/JPG/WEBP/GIF · ไม่เกิน 5 MB ต่อไฟล์</span></div><div class="edit-images" data-image-list="${x.id}"><span class="meta">รูปภาพที่แสดงอยู่ด้านบน สามารถกดลบได้</span></div><div class="btn-row"><button type="button" class="btn small" data-save-content="${x.id}">บันทึกการแก้ไข</button></div></div>`:"";
+  const publishedNotice="";
   const date=x.created_at?new Date(x.created_at).toLocaleString("th-TH"):"ไม่ระบุวันที่";
   const categoryOptions=[['Normal','Normal Slot'],['DE','DE Slot'],['Orb','Orb'],['Title','Title'],['Set','Set']].map(([v,l])=>`<option value="${v}" ${x.category===v?'selected':''}>${l}</option>`).join('');
   const partValues=['hair','face','top','gloves','pants','shoes','accs','back','ring'];
@@ -399,7 +425,7 @@ function cardHtml(x){
   if(isItem){
     if(!["approved","rejected"].includes(x.status))actions=`<button class="btn good small" data-action="approved" data-id="${x.id}">อนุมัติและเผยแพร่</button><button class="btn secondary small" data-action="in_review" data-id="${x.id}">กำลังตรวจสอบ</button><button class="btn secondary small" data-action="revision" data-id="${x.id}">ขอให้แก้ไข</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ไม่อนุมัติ</button>`;
   }else if(x.status!=="reviewed"&&x.status!=="rejected")actions=`<button class="btn good small" data-action="reviewed" data-id="${x.id}">ทำเครื่องหมายว่าอ่านแล้ว</button><button class="btn danger small" data-action="rejected" data-id="${x.id}">ปิด / ไม่ดำเนินการ</button>`;
-  if(["owner","admin"].includes(currentRole) && ((isItem && x.status==="approved") || (!isItem && x.status==="reviewed"))){
+  if(canManageAll){
     actions += `<button class="btn danger small" data-delete-submission="${x.id}">ลบข้อมูลถาวร</button>`;
   }
   return `<article class="submission"><div class="submission-head"><div class="submission-hero">${editable&&imgs?`<div class="hero-images">${imgs}</div>`:""}<div><h3>${escapeHtml(isItem?(x.item_name||"ไม่ระบุชื่อไอเทม"):(x.feedback_type||"Feedback"))}</h3><div class="meta">${isItem?"Add New Item":"Feedback"} · ${escapeHtml(x.name||"ไม่ระบุชื่อ")} · ${escapeHtml(x.email||"ไม่มีอีเมล")}<br>${escapeHtml(date)} · ID: ${escapeHtml(x.id)}</div></div></div><span class="badge ${escapeHtml(x.status||"pending")}">${escapeHtml(statusNames[x.status]||"รอตรวจสอบ")}</span></div><div class="details"><div><div class="message">${escapeHtml(x.message||"ไม่มีรายละเอียด")}</div>${x.moderation_status&&x.moderation_status!=="not_checked"?`<div class="notice">ผลตรวจเนื้อหา: ${escapeHtml(x.moderation_status)}${x.moderation_reason?" · "+escapeHtml(x.moderation_reason):""}</div>`:""}${editor}${publishedNotice}${classification}${stats}${x.admin_note?`<div class="admin-note">หมายเหตุ Admin: ${escapeHtml(x.admin_note)}</div>`:""}</div></div>${actions?`<div class="btn-row">${actions}</div>`:""}</article>`;
@@ -438,11 +464,9 @@ $("#queue").addEventListener("click",async e=>{
     if(!["owner","admin"].includes(currentRole)){alert("เฉพาะ Owner/Admin เท่านั้นที่ลบข้อมูลได้");return;}
     const row=submissions.find(x=>x.id===deleteSubmission.dataset.deleteSubmission);
     if(!row)return;
-    const isApprovedItem=row.submission_type==="add_item"&&row.status==="approved";
-    const isReadFeedback=row.submission_type==="feedback"&&row.status==="reviewed";
-    if(!isApprovedItem&&!isReadFeedback){alert("ลบได้เฉพาะรายการที่อนุมัติแล้วหรือ Feedback ที่อ่านแล้วเท่านั้น");return;}
-    const label=isApprovedItem?(row.item_name||"รายการไอเทม"):(row.feedback_type||"Feedback");
-    if(!confirm(`ยืนยันลบ “${label}” อย่างถาวร?${isApprovedItem?" รายการ Published Item ที่เชื่อมโยงและรูปภาพใน Storage จะถูกลบด้วย":""} ไม่สามารถกู้คืนได้`))return;
+    const isItem=row.submission_type==="add_item";
+    const label=isItem?(row.item_name||"รายการไอเทม"):(row.feedback_type||"Feedback");
+    if(!confirm(`ยืนยันลบ “${label}” สถานะ ${statusNames[row.status]||row.status} อย่างถาวร?${isItem?" รายการ Published Item ที่เชื่อมโยงและรูปภาพใน Storage จะถูกลบด้วย":""} ไม่สามารถกู้คืนได้`))return;
     deleteSubmission.disabled=true;deleteSubmission.textContent="กำลังลบ...";
     try{
       const {data,error}=await db.rpc("admin_delete_dashboard_submission",{p_submission_id:row.id});
@@ -463,10 +487,10 @@ $("#queue").addEventListener("click",async e=>{
   }
 
   const removeImage=e.target.closest("[data-remove-image]");
-  if(removeImage){const id=removeImage.dataset.removeImage,idx=Number(removeImage.dataset.index),row=submissions.find(r=>r.id===id);if(!row||row._publishedItemId){alert("ไอเทมที่เผยแพร่แล้วไม่สามารถแก้ไขหรือลบรูปภาพได้");return;}if(!confirm("ต้องการนำรูปภาพนี้ออกจากรายการใช่หรือไม่?"))return;row._imagePaths.splice(idx,1);await refreshImagePreview(row);return;}
+  if(removeImage){const id=removeImage.dataset.removeImage,idx=Number(removeImage.dataset.index),row=submissions.find(r=>r.id===id);if(!row||(row._publishedItemId&&!["owner","admin"].includes(currentRole))){alert("ไม่มีสิทธิ์แก้ไขรูปภาพรายการนี้");return;}if(!confirm("ต้องการนำรูปภาพนี้ออกจากรายการใช่หรือไม่?"))return;row._imagePaths.splice(idx,1);await refreshImagePreview(row);return;}
   const saveContent=e.target.closest("[data-save-content]");
   if(saveContent){
-    const id=saveContent.dataset.saveContent,row=submissions.find(r=>r.id===id);if(!row)return;if(row._publishedItemId){alert("ไอเทมที่เผยแพร่แล้วไม่สามารถแก้ไขได้");return;}
+    const id=saveContent.dataset.saveContent,row=submissions.find(r=>r.id===id);if(!row)return;if(row._publishedItemId&&!["owner","admin"].includes(currentRole)){alert("ไม่มีสิทธิ์แก้ไขรายการที่เผยแพร่แล้ว");return;}
     const name=$(`[data-edit-name="${id}"]`).value.trim();if(!name){alert("กรุณากรอกชื่อไอเทม");return;}
     const stats={};document.querySelectorAll(`[data-edit-stat][data-id="${id}"]`).forEach(el=>{normalizeAbilityNumberInput(el);stats[el.dataset.editStat]=Number(el.value||0);});
     const originalPaths=[...(row._imagePaths||[])];const paths=[...originalPaths];const picker=$(`[data-add-images="${id}"]`);const files=Array.from(picker?.files||[]);
