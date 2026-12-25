@@ -405,15 +405,15 @@ let nextCustomId = 2;
 const COLS = ["id","name","level","image_url","ability","hit_atk","grip_atk","team_atk","double_atk","special_atk","hit_def","grip_def","team_def","double_def","special_def","hp","sp","cri","d_cri","a_atk","a_def"];
 // slot: key = ไอดีช่อง, tab = ชื่อแท็บใน Google Sheet, label = ชื่อที่แสดง
 const DE_ROWS = [
-  // Main equipment icons: 2 rows, 5 icons per row.
-  [{k:"hair",tab:"hair",l:"Hair"},{k:"face",tab:"face",l:"Face"},{k:"top",tab:"top",l:"Top"},{k:"gloves",tab:"gloves",l:"Gloves"},{k:"pants",tab:"pants",l:"Pants"}],
-  [{k:"shoes",tab:"shoes",l:"Shoes"},{k:"accs",tab:"accs",l:"Accessory"},{k:"back",tab:"back",l:"Back"},{k:"ring",tab:"ring",l:"Ring"},{k:"nickname",tab:"title",l:"Title",nickname:true}],
+  // Requested layout: row 1 Hair, Top, Pants, Accs, Ring; row 2 Face, Gloves, Shoes, Bag, Title.
+  [{k:"hair",tab:"hair",l:"Hair"},{k:"top",tab:"top",l:"Top"},{k:"pants",tab:"pants",l:"Pants"},{k:"accs",tab:"accs",l:"Accessory"},{k:"ring",tab:"ring",l:"Ring"}],
+  [{k:"face",tab:"face",l:"Face"},{k:"gloves",tab:"gloves",l:"Gloves"},{k:"shoes",tab:"shoes",l:"Shoes"},{k:"back",tab:"back",l:"Bag"},{k:"nickname",tab:"title",l:"Title",nickname:true}],
   Array.from({length:9},(_,i)=>({k:"orb"+(i+1),tab:"orb",l:"Orb "+(i+1),orb:true}))
 ];
 const NORMAL_ROWS = [
-  // Main equipment icons: 2 rows, 5 icons per row.
-  [{k:"hair",tab:"hair",l:"Hair"},{k:"face",tab:"face",l:"Face"},{k:"top",tab:"top",l:"Top"},{k:"gloves",tab:"gloves",l:"Gloves"},{k:"pants",tab:"pants",l:"Pants"}],
-  [{k:"shoes",tab:"shoes",l:"Shoes"},{k:"accs",tab:"accs",l:"Accessory"},{k:"back",tab:"back",l:"Back"},{k:"ring",tab:"ring",l:"Ring"},{k:"normalSet",tab:"set",l:"Set",nickname:true}],
+  // Requested layout: row 1 Hair, Top, Pants, Accs, Ring; row 2 Face, Gloves, Shoes, Bag, Set.
+  [{k:"hair",tab:"hair",l:"Hair"},{k:"top",tab:"top",l:"Top"},{k:"pants",tab:"pants",l:"Pants"},{k:"accs",tab:"accs",l:"Accessory"},{k:"ring",tab:"ring",l:"Ring"}],
+  [{k:"face",tab:"face",l:"Face"},{k:"gloves",tab:"gloves",l:"Gloves"},{k:"shoes",tab:"shoes",l:"Shoes"},{k:"back",tab:"back",l:"Bag"},{k:"normalSet",tab:"set",l:"Set",nickname:true}],
   Array.from({length:9},(_,i)=>({k:"orb"+(i+1),tab:"orb",l:"Orb "+(i+1),orb:true}))
 ];
 const ROWS = DE_ROWS;
