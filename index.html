@@ -694,7 +694,7 @@ function evaluateSetBonuses(){
     const selected=isNormal?selectedNormal:selectedDE;
     const collected=reqs.filter(r=>selected.has(String(r.item_id))).length;
     const tiers=Array.isArray(set.stats?.tiers)&&set.stats.tiers.length
-      ? set.stats.tiers.map(t=>({pieces:Number(t.pieces)||0,stats:t.stats||{}})).filter(t=>t.pieces>0).sort((a,b)=>a.pieces-b.pieces)
+      ? set.stats.tiers.map(t=>({pieces:Number(t.pieces)||0,stats:t.stats||{},special_ability:String(t.special_ability||"")})).filter(t=>t.pieces>0).sort((a,b)=>a.pieces-b.pieces)
       : [{pieces:reqs.length,stats:set.stats||{}}];
     const cumulative={};
     const unlocked=[];
