@@ -637,5 +637,9 @@ $("#modWordList").addEventListener("click",async e=>{
   const del=e.target.closest("[data-delete-mod-word]");if(del){if(!confirm("ยืนยันลบคำนี้ออกจากรายการคัดกรอง?"))return;const {error}=await db.from("moderation_words").delete().eq("id",del.dataset.deleteModWord);modMessage(error?"ลบไม่สำเร็จ: "+error.message:"ลบคำเรียบร้อยแล้ว",!!error);await loadModerationWords();}
 });
 </script>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body></html>
 <!-- Trigger Vercel Production Deployment -->
