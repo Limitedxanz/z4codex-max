@@ -731,7 +731,7 @@ function rowHTML(it,idx){
     <td class="s">${isOrb ? orbCell("sp") : (n(it.sp)?"SP +"+it.sp:"")}</td>
     <td class="c">${isOrb ? orbCell("cri") : (n(it.cri)?it.cri:"")}</td>
     <td class="dc">${isOrb ? orbCell("d_cri") : (n(it.d_cri)?it.d_cri:"")}</td>
-    <td>${!isOrb && n(it.a_atk) ? (n(it.a_atk) > 0 ? "+" : "") + n(it.a_atk) : ""}</td><td>${!isOrb && n(it.a_def) ? (n(it.a_def) > 0 ? "+" : "") + n(it.a_def) : ""}</td></tr>`;
+    </tr>`;
 }
 
 let list = [];
