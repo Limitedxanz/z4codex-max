@@ -65,6 +65,17 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <section class="login-wrap panel hidden" id="deniedView"><h2>ไม่มีสิทธิ์เข้าถึง</h2><p class="sub">บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin ใน Z4 CODEX</p><div class="btn-row"><button class="btn secondary" id="deniedLogout">ออกจากระบบ</button><a class="btn" href="index.html">กลับหน้าหลัก</a></div></section>
 <section class="hidden" id="dashboardView">
 <header class="page-head"><div><div class="eyebrow">CONTROL CENTER</div><h1>Admin Dashboard</h1><p class="sub">จัดการ Item Submission และ Feedback ของ Z4 CODEX</p></div><div class="topbar"><span class="user-chip" id="userEmail"></span><button class="btn secondary small" id="refreshButton">รีเฟรชข้อมูล</button><button class="btn danger small" id="logoutButton">ออกจากระบบ</button></div></header>
+<section class="panel" id="announcementAdminPanel" hidden style="margin:14px 0;padding:16px;border:1px solid rgba(245,160,0,.4);border-radius:12px;background:#15120d">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="eyebrow">SITE ANNOUNCEMENT</div><h2 style="margin:3px 0 5px;color:#ffc400">จัดการ Announcement Bar</h2><p class="sub" style="margin:0">ข้อความจะแสดงใต้ Logo ในหน้า Home และ Feedback โดยไม่ต้อง Deploy ใหม่</p></div><label style="display:flex;align-items:center;gap:8px"><input id="announcementEnabled" type="checkbox" checked> เปิดแสดงประกาศ</label></div>
+  <label for="announcementMessage" style="display:block;margin:12px 0 5px">ข้อความประกาศ</label>
+  <textarea id="announcementMessage" rows="2" maxlength="500" placeholder="เช่น แจ้งอัปเดตฐานข้อมูลไอเทมใหม่ หรือแจ้งปิดปรับปรุงระบบ" style="width:100%;resize:vertical;background:#090909;color:#fff;border:1px solid #454545;border-radius:8px;padding:10px;font:inherit"></textarea>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px">
+    <label>ความเร็ว <select id="announcementSpeed"><option value="36">ช้า</option><option value="28" selected>ปกติ</option><option value="18">เร็ว</option></select></label>
+    <button class="btn" id="saveAnnouncement" type="button">บันทึกประกาศ</button>
+    <span class="meta" id="announcementAdminStatus" role="status"></span>
+  </div>
+  <div style="margin-top:10px;padding:10px;border:1px dashed #66501b;border-radius:8px;color:#ffe2a0;background:#090909"><small>ตัวอย่าง:</small> <span id="announcementPreview">ข้อความประกาศจะแสดงตรงนี้</span></div>
+</section>
 <div class="stats"><div class="stat"><div class="num" id="countPending">0</div><div class="lbl">รอตรวจสอบทั้งหมด</div></div><div class="stat"><div class="num" id="countItems">0</div><div class="lbl">ข้อเสนอไอเทม</div></div><div class="stat"><div class="num" id="countFeedback">0</div><div class="lbl">Feedback</div></div><div class="stat"><div class="num" id="countApproved">0</div><div class="lbl">อนุมัติแล้ว</div></div></div>
 <div class="filters" id="filters"><button class="filter active" data-filter="pending">รอตรวจสอบ</button><button class="filter" data-filter="all">ทั้งหมด</button><button class="filter" data-filter="in_review">กำลังตรวจสอบ</button><button class="filter" data-filter="revision">รอแก้ไข</button><button class="filter" data-filter="approved">อนุมัติแล้ว</button><button class="filter" data-filter="rejected">ไม่อนุมัติ</button><button class="filter" data-filter="reviewed">Feedback ที่อ่านแล้ว</button></div>
 <div class="meta" style="margin:0 0 6px">ค้นหาและตัวกรองด้านล่างนี้ใช้กับรายการ Submission / Feedback เท่านั้น</div><div class="toolbar"><input id="searchInput" placeholder="ค้นหา Submission: ชื่อไอเทม ชื่อผู้ส่ง หรือรายละเอียด..." type="search"/><select id="typeFilter"><option value="all">ทุกประเภทข้อมูล</option><option value="add_item">Add New Item</option><option value="feedback">Feedback</option></select></div>
@@ -137,10 +148,34 @@ async function checkAdmin(session){
   if(itemManageNav) itemManageNav.hidden=!canSeeManagerTabs;
   if($("#setBonusNav")) $("#setBonusNav").hidden=!canSeeManagerTabs;
   show("dashboardView");
-  await Promise.all([loadSubmissions(),loadPublishedItems()]);
+  await Promise.all([loadSubmissions(),loadPublishedItems(),loadAnnouncementAdmin()]);
 }
 
+
 const canManagePublished = () => ["owner","admin"].includes(currentRole);
+async function loadAnnouncementAdmin(){
+  const panel=$("#announcementAdminPanel");
+  if(!panel)return;
+  const allowed=["owner","admin"].includes(currentRole);
+  panel.hidden=!allowed;
+  if(!allowed)return;
+  const {data,error}=await db.from("site_announcement").select("*").eq("id",1).maybeSingle();
+  if(error){$("#announcementAdminStatus").textContent="โหลดไม่สำเร็จ: "+error.message;return;}
+  $("#announcementMessage").value=data?.message||"";
+  $("#announcementEnabled").checked=data?.is_enabled??false;
+  $("#announcementSpeed").value=String(data?.speed_seconds||28);
+  $("#announcementPreview").textContent=data?.message||"ข้อความประกาศจะแสดงตรงนี้";
+}
+$("#announcementMessage")?.addEventListener("input",()=>{$("#announcementPreview").textContent=$("#announcementMessage").value||"ข้อความประกาศจะแสดงตรงนี้";});
+$("#saveAnnouncement")?.addEventListener("click",async()=>{
+  if(!["owner","admin"].includes(currentRole)){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
+  const message=$("#announcementMessage").value.trim();
+  const payload={id:1,message,is_enabled:$("#announcementEnabled").checked,speed_seconds:Number($("#announcementSpeed").value),updated_at:new Date().toISOString(),updated_by:currentUser?.id||null};
+  const btn=$("#saveAnnouncement");btn.disabled=true;$("#announcementAdminStatus").textContent="กำลังบันทึก...";
+  const {error}=await db.from("site_announcement").upsert(payload,{onConflict:"id"});
+  btn.disabled=false;$("#announcementAdminStatus").textContent=error?"บันทึกไม่สำเร็จ: "+error.message:"บันทึกแล้ว · หน้าเว็บจะอัปเดตประกาศโดยไม่ต้อง Deploy";
+});
+
 function relationOne(value){
   if(Array.isArray(value)) return value[0] || {};
   return value && typeof value === "object" ? value : {};
