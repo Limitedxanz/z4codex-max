@@ -142,12 +142,12 @@ async function loadTab(tab, category = "DE", itemPart = null) {
       : "");
     return {
       id: item.id, name: item.name, title: item.title || item.name, level: item.level || "",
-      ability: item.ability || item.description || "", image_url: imageUrl,
+      ability: item.ability || "", image_url: imageUrl,
       hit_atk: stats.hit_atk || 0, grip_atk: stats.grip_atk || 0, team_atk: stats.team_atk || 0,
       double_atk: stats.double_atk || 0, special_atk: stats.special_atk || 0,
       hit_def: stats.hit_def || 0, grip_def: stats.grip_def || 0, team_def: stats.team_def || 0,
       double_def: stats.double_def || 0, special_def: stats.special_def || 0,
-      hp: stats.hp || 0, sp: stats.sp || 0, cri: stats.cri || 0, d_cri: stats.d_cri ?? stats.cri_dmg ?? 0,
+      hp: stats.hp || 0, sp: stats.sp || 0, cri: Number(stats.cri) || 0, d_cri: (Number(stats.d_cri) || Number(stats.cri_dmg) || 0),
       a_atk: stats.a_atk || 0, a_def: stats.a_def || 0
     };
   });
