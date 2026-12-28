@@ -918,12 +918,24 @@ async function saveSetBonus(){
   const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
   if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
-  const starts=type==="limited_event"?localDateToISO($("#sbStarts").value,false):null;
-  const ends=type==="limited_event"?localDateToISO($("#sbEnds").value,true):null;
-  if(type==="limited_event"&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){
-    alert("กรุณากำหนดวันที่เริ่มต้นและสิ้นสุดให้ถูกต้อง โดยวันที่สิ้นสุดต้องไม่อยู่ก่อนวันที่เริ่มต้น");
+  const startDate=type==="limited_event"?String($("#sbStarts").value||"").trim():"";
+  const endDate=type==="limited_event"?String($("#sbEnds").value||"").trim():"";
+  const isDateOnly=value=>{
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+    const [y,m,d]=value.split("-").map(Number);
+    const check=new Date(Date.UTC(y,m-1,d));
+    return check.getUTCFullYear()===y && check.getUTCMonth()===m-1 && check.getUTCDate()===d;
+  };
+  if(type==="limited_event"&&(!isDateOnly(startDate)||!isDateOnly(endDate))){
+    alert("กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุดให้ครบถ้วน");
     return;
   }
+  if(type==="limited_event"&&endDate<startDate){
+    alert("วันที่สิ้นสุดต้องไม่อยู่ก่อนวันที่เริ่มต้น");
+    return;
+  }
+  const starts=type==="limited_event"?`${startDate}T00:00:00+07:00`:null;
+  const ends=type==="limited_event"?`${endDate}T23:59:59.999+07:00`:null;
   const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)])),special_ability:String(t.special_ability||"").trim()})).sort((a,b)=>a.pieces-b.pieces);
   if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
   if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
