@@ -56,6 +56,49 @@ h1{font-size:24px;margin:0 0 3px}.sub{font-size:12px;color:var(--muted);margin:0
 @keyframes z4-announcement-scroll{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.z4-announcement-track{animation:none;width:100%;white-space:normal}.z4-announcement-text{padding:0 12px}}
 @media(max-width:600px){.z4-announcement{width:calc(100% - 20px);margin:8px auto}.z4-announcement-label{padding:0 8px;font-size:9px}.z4-announcement-text{font-size:11px}}
+
+/* Compact boss editor layout */
+.boss-editor-toolbar{
+  grid-template-columns:minmax(280px,520px) 1fr;
+  align-items:center;
+  margin:2px 0 9px;
+  padding:10px 12px;
+}
+.boss-editor-toolbar .field label{margin-bottom:5px}
+.boss-editor-toolbar select{min-height:42px;font-size:14px;font-weight:700}
+.boss-editor-hint{padding:0 0 2px}
+.boss-editor-overview{
+  grid-template-columns:minmax(230px,.75fr) minmax(0,2fr);
+  gap:10px;padding:9px 10px;margin-bottom:10px;
+}
+.boss-editor-identity img{width:54px;height:54px}
+.boss-editor-identity p{max-height:36px}
+.boss-editor-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.boss-editor-metrics>div{padding:7px 9px}
+.boss-editor-metrics span{font-size:10px;margin-bottom:3px}
+.boss-editor-metrics strong{font-size:14px}
+.manager-form-heading{margin:2px 0 7px}
+.manager-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.manager-grid .field{min-width:0}
+.manager-grid .field[style*="grid-column:1/-1"]{grid-column:1/-1!important}
+.manager-grid textarea{min-height:54px;height:54px;resize:vertical}
+.manager-grid input,.manager-grid textarea{padding:9px 10px;min-height:39px}
+.manager-grid .field:has(#bossImageFile){grid-column:span 2}
+.admin-status,.preview-wrap{display:none!important}
+.manager .actions{gap:7px;margin-top:9px}
+.manager .actions .btn{padding:9px 13px;min-height:38px}
+.manager .note{margin:7px 0 0}
+@media(max-width:900px){
+ .boss-editor-overview{grid-template-columns:1fr}
+ .manager-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .boss-editor-toolbar{grid-template-columns:1fr}
+ .boss-editor-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .manager-grid{grid-template-columns:1fr}
+ .manager-grid .field:has(#bossImageFile){grid-column:auto}
+}
+
 </style>
 <style id="z4-unified-font">
 :root { --z4-font: "Poppins", "Noto Sans Thai", sans-serif; }
@@ -251,13 +294,13 @@ body{background:#080808!important}
       <div style="display:flex;gap:7px;align-items:center"><span id="managerRoleLabel" class="status" hidden></span><button class="btn btn-secondary" id="managerToggle" hidden>เปิด / ปิด</button></div></div>
     <div class="manager" id="manager" hidden>
       <div class="boss-editor-toolbar">
-        <div class="field"><label for="managerBossSelect">เลือกบอสที่ต้องการแก้ไข</label><select id="managerBossSelect" aria-label="เลือกบอสเพื่อแก้ไข"></select></div>
-        <div class="boss-editor-hint">เลือกบอสจากรายการเพื่อดูและแก้ไขข้อมูลทั้งหมด</div>
+        <div class="field"><label for="managerBossSelect">เลือกบอสเพื่อแก้ไขข้อมูล</label><select id="managerBossSelect" aria-label="เลือกบอสเพื่อแก้ไข"></select></div>
+        <div class="boss-editor-hint">เลือกบอสแล้วระบบจะแสดงข้อมูลและแบบฟอร์มของบอสที่เลือก</div>
       </div>
       <div class="boss-editor-overview" id="bossEditorOverview">
         <div class="boss-editor-identity">
           <img id="bossEditorThumb" alt="ภาพบอส" hidden>
-          <div><strong id="bossEditorName">-</strong><p id="bossEditorDescription">ยังไม่มีรายละเอียดบอส</p></div>
+          <div><strong id="bossEditorName">-</strong><p id="bossEditorDescription">ยังไม่มีรายละเอียดบอส</p><small id="bossEditorImageStatus" style="display:block;color:#ffad35;font-size:10px;margin-top:3px">ไม่มีภาพบอส</small></div>
         </div>
         <div class="boss-editor-metrics">
           <div><span>Base HP</span><strong id="bossEditorHp">-</strong></div>
@@ -384,7 +427,7 @@ function renderBossEditorOverview(){
  $("bossEditorK").textContent=fmt(b.k);
  $("bossEditorSkill").textContent=Number(skillDmgBase).toFixed(3);
  const thumb=$("bossEditorThumb");
- if(b.image){thumb.src=b.image;thumb.hidden=false;}else{thumb.removeAttribute("src");thumb.hidden=true;}
+ if(b.image){thumb.src=b.image;thumb.hidden=false;$("bossEditorImageStatus").textContent="มีภาพบอส";}else{thumb.removeAttribute("src");thumb.hidden=true;$("bossEditorImageStatus").textContent="ยังไม่มีภาพบอส";}
 }
 function updateBoss(){
  const b=bossDefaults[bossIndex];uploadedBossImage="";if($("bossImageFile"))$("bossImageFile").value="";
