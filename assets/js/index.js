@@ -61,6 +61,32 @@ const TILES = {
 };
 const iconOf = k => `<span class="ic-wrap"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true">${ICONS[k.replace(/\d+$/,"")] || ICONS.orb}</svg><span class="plus">+</span></span>`;
 const cache = {};
+const cacheSavedAt = {};
+// Public read-only cache for Index data. Auth/session/permission data is deliberately excluded.
+const Z4_PUBLIC_CACHE_PREFIX = "z4_public_cache_v1:";
+const Z4_ITEM_CACHE_TTL = 5 * 60 * 1000;
+const Z4_BONUS_CACHE_TTL = 60 * 1000;
+function readZ4PublicCache(key, ttl){
+  try{
+    const raw=localStorage.getItem(Z4_PUBLIC_CACHE_PREFIX+key);
+    if(!raw)return null;
+    const entry=JSON.parse(raw);
+    if(!entry || !Number.isFinite(entry.savedAt) || Date.now()-entry.savedAt>ttl){
+      localStorage.removeItem(Z4_PUBLIC_CACHE_PREFIX+key);
+      return null;
+    }
+    return entry.data ?? null;
+  }catch(_){ return null; }
+}
+function writeZ4PublicCache(key,data){
+  try{
+    localStorage.setItem(Z4_PUBLIC_CACHE_PREFIX+key,JSON.stringify({savedAt:Date.now(),data}));
+  }catch(err){
+    // Storage quota/private-mode failures must never prevent Index from loading.
+    console.warn("Z4 public cache unavailable:",err);
+  }
+}
+
 let picked = {}, extra = {}, normalPicked = {}, normalExtra = {}, base = {...DEF_BASE}, level = 55, editing = false, cur = null;
 // VIP is intentionally session-only and always starts Deactive.
 let vipActive = false;
@@ -121,7 +147,17 @@ const itemCategoryForSlot = (slot, groupName) => {
 
 async function loadTab(tab, category = "DE", itemPart = null) {
   const cacheKey = "supabase::" + category + "::" + (itemPart || "all");
-  if (cache[cacheKey]) return cache[cacheKey];
+  if (cache[cacheKey] && Date.now() - (cacheSavedAt[cacheKey] || 0) < Z4_ITEM_CACHE_TTL) return cache[cacheKey];
+  if (cache[cacheKey]) delete cache[cacheKey];
+
+  // Reuse recently fetched public catalog data across reloads and browser tabs.
+  const persisted = readZ4PublicCache("items::" + category + "::" + (itemPart || "all"), Z4_ITEM_CACHE_TTL);
+  if (Array.isArray(persisted)) {
+    cache[cacheKey] = persisted;
+    cacheSavedAt[cacheKey] = Date.now();
+    return persisted;
+  }
+
   let query = supabaseItemsClient
     .from("items")
     .select("id,name,title,level,ability,image_url,description,category,item_part,item_stats(hit_atk,grip_atk,team_atk,double_atk,special_atk,hit_def,grip_def,team_def,double_def,special_def,hp,sp,cri,cri_dmg,d_cri,a_atk,a_def),item_images(storage_path,sort_order,is_primary)")
@@ -152,6 +188,8 @@ async function loadTab(tab, category = "DE", itemPart = null) {
     };
   });
   cache[cacheKey] = rows;
+  cacheSavedAt[cacheKey] = Date.now();
+  writeZ4PublicCache("items::" + category + "::" + (itemPart || "all"), rows);
   return rows;
 }
 
@@ -241,35 +279,61 @@ let activeSetBonuses = [];
 let matchedSetBonuses = [];
 const SET_STAT_LABELS = {hit_atk:"Hit ATK",grip_atk:"Grip ATK",team_atk:"Team ATK",double_atk:"Double ATK",special_atk:"Special ATK",a_atk:"A.ATK",hit_def:"Hit DEF",grip_def:"Grip DEF",team_def:"Team DEF",double_def:"Double DEF",special_def:"Special DEF",a_def:"A.DEF",hp:"HP",sp:"SP",cri:"Cri",d_cri:"Cri Dmg",cri_dmg:"Cri Dmg"};
 const SET_STAT_CLASSES = {hit_atk:"attack",grip_atk:"attack",team_atk:"attack",double_atk:"attack",special_atk:"attack",a_atk:"attack",hit_def:"defend",grip_def:"defend",team_def:"defend",double_def:"defend",special_def:"defend",a_def:"defend",hp:"hp",sp:"sp",cri:"cri",d_cri:"cri-dmg",cri_dmg:"cri-dmg"};
+let z4SetBonusBoundaryTimer = null;
+function applyCachedSetBonusData(bundle){
+  const sets=Array.isArray(bundle?.sets)?bundle.sets:[];
+  const reqs=Array.isArray(bundle?.requirements)?bundle.requirements:[];
+  const itemNames=Array.isArray(bundle?.itemNames)?bundle.itemNames:[];
+  const nameById=new Map(itemNames.map(x=>[String(x.id),x.name]));
+  // Evaluate Limited Event dates against the current time, even when source data came from cache.
+  const now=Date.now();
+  if(z4SetBonusBoundaryTimer) clearTimeout(z4SetBonusBoundaryTimer);
+  const nextBoundary=sets
+    .filter(x=>x.bonus_type==="limited_event")
+    .flatMap(x=>[Date.parse(x.starts_at),Date.parse(x.ends_at)])
+    .filter(t=>Number.isFinite(t)&&t>now)
+    .sort((a,b)=>a-b)[0];
+  if(nextBoundary){
+    z4SetBonusBoundaryTimer=setTimeout(()=>applyCachedSetBonusData(bundle),Math.min(nextBoundary-now+100,2147483000));
+  }
+  activeSetBonuses=sets
+    .filter(x=>{
+      if(x.bonus_type!=="limited_event") return true;
+      const start=Date.parse(x.starts_at),end=Date.parse(x.ends_at);
+      return Number.isFinite(start)&&Number.isFinite(end)&&now>=start&&now<end;
+    })
+    .map(x=>({...x,requirements:reqs.filter(r=>r.set_bonus_id===x.id).map(r=>({...r,item_name:nameById.get(String(r.item_id))||""}))}));
+  render();
+}
 async function loadSetBonuses(){
   try{
+    const cached=readZ4PublicCache("set-bonuses",Z4_BONUS_CACHE_TTL);
+    if(cached && Array.isArray(cached.sets) && Array.isArray(cached.requirements)){
+      applyCachedSetBonusData(cached);
+      return;
+    }
     const {data:sets,error}=await supabaseItemsClient.from("item_set_bonuses")
       .select("id,name,description,bonus_type,starts_at,ends_at,stats,is_active")
       .eq("is_active",true);
     if(error) throw error;
     const ids=(sets||[]).map(x=>x.id);
-    if(!ids.length){activeSetBonuses=[];render();return;}
-    const {data:reqs,error:reqError}=await supabaseItemsClient.from("item_set_bonus_requirements")
-      .select("set_bonus_id,item_id,item_part").in("set_bonus_id",ids);
-    if(reqError) throw reqError;
-    const itemIds=[...new Set((reqs||[]).map(r=>r.item_id).filter(Boolean))];
-    let itemNames=[];
-    if(itemIds.length){
-      const {data:items,error:itemError}=await supabaseItemsClient.from("items").select("id,name").in("id",itemIds);
-      if(itemError) console.warn("Set Bonus item names unavailable:",itemError);
-      itemNames=items||[];
+    let reqs=[],itemNames=[];
+    if(ids.length){
+      const {data:reqData,error:reqError}=await supabaseItemsClient.from("item_set_bonus_requirements")
+        .select("set_bonus_id,item_id,item_part").in("set_bonus_id",ids);
+      if(reqError) throw reqError;
+      reqs=reqData||[];
+      const itemIds=[...new Set(reqs.map(r=>r.item_id).filter(Boolean))];
+      if(itemIds.length){
+        const {data:items,error:itemError}=await supabaseItemsClient.from("items")
+          .select("id,name").in("id",itemIds);
+        if(itemError) console.warn("Set Bonus item names unavailable:",itemError);
+        itemNames=items||[];
+      }
     }
-    const nameById=new Map(itemNames.map(x=>[String(x.id),x.name]));
-    // Permanent แสดงตามสถานะเปิดใช้งาน ส่วน Limited Event แสดงเฉพาะในช่วงวันเวลาที่กำหนด (เวลาไทยเก็บเป็น timestamptz)
-    const now=Date.now();
-    activeSetBonuses=(sets||[])
-      .filter(x=>{
-        if(x.bonus_type!=="limited_event") return true;
-        const start=Date.parse(x.starts_at),end=Date.parse(x.ends_at);
-        return Number.isFinite(start)&&Number.isFinite(end)&&now>=start&&now<end;
-      })
-      .map(x=>({...x,requirements:(reqs||[]).filter(r=>r.set_bonus_id===x.id).map(r=>({...r,item_name:nameById.get(String(r.item_id))||""}))}));
-    render();
+    const bundle={sets:sets||[],requirements:reqs,itemNames};
+    writeZ4PublicCache("set-bonuses",bundle);
+    applyCachedSetBonusData(bundle);
   }catch(err){
     console.warn("Set Bonus load failed:",err);
     const host=document.getElementById("setBonusDisplay");
