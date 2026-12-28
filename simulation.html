@@ -9,8 +9,8 @@
 <style>
 :root{--bg:#080808;--panel:#11100e;--line:#59400b;--gold:#ffc400;--accent:#ff9f00;--text:#f5f2ef;--muted:#aaa39a;--red:#ff4545;--green:#55df9b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Noto Sans Thai",sans-serif;padding:16px}
-.wrap{max-width:960px;margin:auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.brand{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--gold)}.status{font-size:10px;color:#ffc400;border:1px solid #59400b;border-radius:99px;padding:5px 9px;white-space:nowrap}
+.wrap{display:block!important;width:min(calc(100% - 32px),960px);max-width:960px;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.topline{display:none}.brand{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--gold)}.status{font-size:10px;color:#ffc400;border:1px solid #59400b;border-radius:99px;padding:5px 9px;white-space:nowrap}
 h1{font-size:24px;margin:0 0 3px}.sub{font-size:12px;color:var(--muted);margin:0 0 13px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:11px}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}.eyebrow{font-size:9px;color:var(--gold);font-weight:800;letter-spacing:1.5px}.section-title{font-size:15px;font-weight:700;margin-top:2px}
@@ -29,7 +29,7 @@ h1{font-size:24px;margin:0 0 3px}.sub{font-size:12px;color:var(--muted);margin:0
 .hp-left{font-size:13px;font-weight:800;margin-top:8px}.hp-left.danger{color:var(--red)}.hp-left.alive{color:var(--green)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}.stat{background:#090909;border:1px solid #282828;border-radius:7px;padding:8px 9px}.stat span{display:block;color:#888;font-size:9px;margin-bottom:3px}.stat strong{font-size:14px;color:#eee}.stat strong.gold{color:var(--gold)}.stat strong.red{color:var(--red)}
 .note{color:#858585;font-size:10px;line-height:1.5;margin:9px 1px 0}.role-select{background:#080808;color:#ffc400;border:1px solid #444;border-radius:7px;padding:8px;font-size:11px}.manager{display:none;margin-top:12px}.manager.open{display:block}.manager-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.admin-status{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.admin-status .stat{border-color:#59400b}.admin-status strong{color:var(--gold)}.upload-input{width:100%;background:#080808;border:1px dashed #70550b;border-radius:7px;color:#ddd;padding:9px;font-size:11px}.upload-help{font-size:10px;color:#888;margin-top:5px;line-height:1.4}.preview-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}.preview-wrap img{width:110px;height:110px;object-fit:cover;border-radius:9px;border:1px solid #70550b;background:#080808}.footer{text-align:center;color:#555;font-size:10px;padding:4px}
-@media(max-width:720px){body{padding:11px}.wrap{max-width:560px}.main-grid{grid-template-columns:1fr}.boss-grid{grid-template-columns:44px 1fr 145px}.boss-avatar{width:42px;height:42px;font-size:23px}.card{padding:13px}}
+@media(max-width:720px){body{padding:11px}.wrap{width:100%;max-width:560px}.main-grid{grid-template-columns:1fr}.boss-grid{grid-template-columns:44px 1fr 145px}.boss-avatar{width:42px;height:42px;font-size:23px}.card{padding:13px}}
 @media(max-width:480px){.admin-status{grid-template-columns:1fr}h1{font-size:21px}.boss-grid{grid-template-columns:42px 1fr}.boss-grid>.field{grid-column:1/-1}.manager-grid{grid-template-columns:1fr}.actions .btn{padding:10px 8px}}
  .simulation-warning{margin:14px 0 12px;padding:12px 14px;border:1px solid #9f2525;border-left:5px solid #e32626;border-radius:9px;background:#090909;color:#ffffff;font-size:12px;line-height:1.75;box-shadow:0 0 0 1px #ffffff0a}
 .simulation-warning strong{color:#ff5555}
@@ -45,7 +45,7 @@ h1{font-size:24px;margin:0 0 3px}.sub{font-size:12px;color:var(--muted);margin:0
 <a class="nav-link" href="feedback.html">Feedback</a>
 <a class="nav-link" href="admin.html">Login</a>
 </div></nav>
-<div id="simulationAccessStatus" role="status" style="max-width:960px;margin:10px auto;color:#aaa;font-size:12px">กำลังตรวจสอบสิทธิ์ผู้ดูแล...</div>
+<div id="simulationAccessStatus" role="status" style="width:min(calc(100% - 32px),960px);max-width:960px;margin:10px auto;color:#aaa;font-size:12px">กำลังตรวจสอบสิทธิ์ผู้ดูแล...</div>
 <div class="wrap">
   <div class="topline"><div class="brand">Z4 DAMAGE CALCULATOR</div><div class="status">INTERACTIVE DEMO</div></div>
   <h1>Z4 Damage Calculator (Simulation)</h1>
