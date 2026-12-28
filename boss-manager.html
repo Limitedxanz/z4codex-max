@@ -157,6 +157,24 @@ body{background:#080808!important}
 .boss-manager-card .manager-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
 .boss-manager-card .field input,.boss-manager-card textarea{font-size:14px!important;min-height:42px}
 @media(max-width:650px){.boss-manager-card .manager-grid{grid-template-columns:1fr!important}}
+
+
+/* Compact boss editor with a dedicated boss picker and overview */
+.boss-editor-toolbar{display:grid;grid-template-columns:minmax(240px,420px) 1fr;align-items:end;gap:14px;margin:4px 0 12px;padding:12px;background:#0a0a0a;border:1px solid #3c2d12;border-radius:10px}
+.boss-editor-toolbar .field{margin:0}
+.boss-editor-hint{font-size:11px;color:#929292;padding:0 0 11px}
+.boss-editor-overview{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(0,1.5fr);gap:12px;padding:12px;margin-bottom:14px;background:linear-gradient(135deg,#17120b,#0b0b0b);border:1px solid #493314;border-radius:10px}
+.boss-editor-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.boss-editor-identity img{width:64px;height:64px;object-fit:cover;border-radius:9px;border:1px solid #7a4a1d}
+.boss-editor-identity img[hidden]{display:none}
+.boss-editor-identity strong{font-size:16px;color:#fff}
+.boss-editor-identity p{font-size:11px;color:#aaa;margin:5px 0 0;line-height:1.45;max-height:48px;overflow:auto}
+.boss-editor-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.boss-editor-metrics>div{min-width:0;padding:9px 10px;background:#090909;border:1px solid #342817;border-radius:8px}
+.boss-editor-metrics span{display:block;color:#999;font-size:10px;margin-bottom:5px}
+.boss-editor-metrics strong{display:block;color:#ffad35;font-size:15px;overflow-wrap:anywhere}
+.manager-form-heading{font-size:12px;font-weight:800;color:#ffad35;letter-spacing:.5px;margin:4px 0 10px}
+@media(max-width:760px){.boss-editor-toolbar,.boss-editor-overview{grid-template-columns:1fr}.boss-editor-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.boss-editor-hint{padding:0}}
 </style></head>
 <body>
 <nav class="site-nav" aria-label="Main navigation">
@@ -232,6 +250,23 @@ body{background:#080808!important}
     <div class="section-head" style="margin-bottom:0"><div><div class="eyebrow">ADMIN / OWNER</div><div class="section-title">จัดการข้อมูลบอสและ Skill</div></div>
       <div style="display:flex;gap:7px;align-items:center"><span id="managerRoleLabel" class="status" hidden></span><button class="btn btn-secondary" id="managerToggle" hidden>เปิด / ปิด</button></div></div>
     <div class="manager" id="manager" hidden>
+      <div class="boss-editor-toolbar">
+        <div class="field"><label for="managerBossSelect">เลือกบอสที่ต้องการแก้ไข</label><select id="managerBossSelect" aria-label="เลือกบอสเพื่อแก้ไข"></select></div>
+        <div class="boss-editor-hint">เลือกบอสจากรายการเพื่อดูและแก้ไขข้อมูลทั้งหมด</div>
+      </div>
+      <div class="boss-editor-overview" id="bossEditorOverview">
+        <div class="boss-editor-identity">
+          <img id="bossEditorThumb" alt="ภาพบอส" hidden>
+          <div><strong id="bossEditorName">-</strong><p id="bossEditorDescription">ยังไม่มีรายละเอียดบอส</p></div>
+        </div>
+        <div class="boss-editor-metrics">
+          <div><span>Base HP</span><strong id="bossEditorHp">-</strong></div>
+          <div><span>Boss DEF</span><strong id="bossEditorDef">-</strong></div>
+          <div><span>Defense K</span><strong id="bossEditorK">-</strong></div>
+          <div><span>Skill Damage</span><strong id="bossEditorSkill">-</strong></div>
+        </div>
+      </div>
+      <div class="manager-form-heading">รายละเอียดและการตั้งค่าบอส</div>
       <div class="manager-grid">
         <div class="field"><label for="bossNameEdit">ชื่อบอส</label><input id="bossNameEdit" value="Clown"></div>
         <div class="field" style="grid-column:1/-1"><label for="bossDescriptionEdit">รายละเอียดบอส</label><textarea id="bossDescriptionEdit" rows="3" placeholder="รายละเอียด จุดเด่น หรือข้อมูลเพิ่มเติมของบอส"></textarea></div>
@@ -273,6 +308,7 @@ function bossImageUrl(path){
  return z4db.storage.from(BOSS_BUCKET).getPublicUrl(path).data.publicUrl;
 }
 async function loadBossDatabase(db){
+ const selectedBossId=bossDefaults[bossIndex]?.id||null;
  z4db=db;
  const [{data:rows,error:bossError},{data:settings,error:settingsError}]=await Promise.all([
   db.from("simulation_bosses").select("id,name,description,hp,def,k,icon,image_path,theme,sort_order,is_active").eq("is_active",true).order("sort_order").order("name"),
@@ -287,17 +323,24 @@ async function loadBossDatabase(db){
    id:r.id,name:r.name,description:r.description||"",hp:Number(r.hp),def:Number(r.def),k:Number(r.k),
    icon:r.icon||"♛",image:bossImageUrl(r.image_path),image_path:r.image_path||"",theme:r.theme||"z4",sort_order:r.sort_order
   })));
-  bossIndex=0;renderBossOptions();updateBoss();update();
+  const preservedIndex=selectedBossId?bossDefaults.findIndex(b=>b.id===selectedBossId):-1;
+  bossIndex=preservedIndex>=0?preservedIndex:0;renderBossOptions();updateBoss();update();
  }
  const skillEdit=document.getElementById("skillDmgEdit");
  if(skillEdit)skillEdit.value=String(skillDmgBase);
+ if($("bossEditorSkill"))renderBossEditorOverview();
 }
 function persistSettings(){ /* Settings are persisted through Supabase CRUD below. */ }
 function renderBossOptions(){
- const select=$("bossSelect"),previous=bossIndex;
+ const select=$("bossSelect"),managerSelect=$("managerBossSelect"),previous=bossIndex;
  select.innerHTML="";
- bossDefaults.forEach((b,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=b.name;select.appendChild(opt);});
- bossIndex=Math.min(previous,bossDefaults.length-1);select.value=String(bossIndex);
+ if(managerSelect)managerSelect.innerHTML="";
+ bossDefaults.forEach((b,i)=>{
+  const opt=document.createElement("option");opt.value=String(i);opt.textContent=b.name;select.appendChild(opt);
+  if(managerSelect){const managerOpt=document.createElement("option");managerOpt.value=String(i);managerOpt.textContent=b.name;managerSelect.appendChild(managerOpt);}
+ });
+ bossIndex=Math.max(0,Math.min(previous,bossDefaults.length-1));select.value=String(bossIndex);
+ if(managerSelect)managerSelect.value=String(bossIndex);
 }
 function persistSettings(){ /* Shared data is stored in Supabase. */ }
 function applyBossTheme(theme){
@@ -332,6 +375,17 @@ function resetResult(resetHp=true){
  if(resetHp) currentHp=bossHpForParty(bossDefaults[bossIndex].hp,+$("players").value);
  update();
 }
+function renderBossEditorOverview(){
+ const b=bossDefaults[bossIndex];if(!b)return;
+ $("bossEditorName").textContent=b.name||"-";
+ $("bossEditorDescription").textContent=(b.description||"").trim()||"ยังไม่มีรายละเอียดบอส";
+ $("bossEditorHp").textContent=fmt(b.hp);
+ $("bossEditorDef").textContent=fmt(b.def);
+ $("bossEditorK").textContent=fmt(b.k);
+ $("bossEditorSkill").textContent=Number(skillDmgBase).toFixed(3);
+ const thumb=$("bossEditorThumb");
+ if(b.image){thumb.src=b.image;thumb.hidden=false;}else{thumb.removeAttribute("src");thumb.hidden=true;}
+}
 function updateBoss(){
  const b=bossDefaults[bossIndex];uploadedBossImage="";if($("bossImageFile"))$("bossImageFile").value="";
  $("bossName").textContent=b.name;$("bossIcon").textContent=b.icon;$("bossDefTag").textContent="DEF "+fmt(b.def);$("bossMeta").textContent=(b.description||"").trim();
@@ -348,6 +402,8 @@ function updateBoss(){
   $("bossImagePreview").style.display="none";$("bossIcon").style.display="grid";
  }
  applyBossTheme(b.theme||"purple");bossMax=bossHpForParty(b.hp,+$("players").value);currentHp=bossMax;resetResult(false);
+ if($("managerBossSelect"))$("managerBossSelect").value=String(bossIndex);
+ renderBossEditorOverview();
 }
 function update(){
  const v=values();bossMax=bossHpForParty(bossDefaults[bossIndex].hp,+$("players").value);
@@ -373,6 +429,11 @@ $("attackBtn").addEventListener("click",()=>{const v=values();resultShown=true;c
 $("resetBtn").addEventListener("click",()=>resetResult(true));
 ["skill","players","special","cri","fantastic","userDef"].forEach(id=>$(id).addEventListener("input",()=>resetResult(true)));
 $("bossSelect").addEventListener("change",e=>{bossIndex=+e.target.value;updateBoss();});
+$("managerBossSelect").addEventListener("change",e=>{
+ bossIndex=+e.target.value;
+ $("bossSelect").value=String(bossIndex);
+ updateBoss();
+});
 $("managerToggle").addEventListener("click",()=>{if(["admin","owner"].includes(window.Z4_ROLE))$("manager").classList.toggle("open");});
 
 
