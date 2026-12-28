@@ -3,7 +3,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Z4 CODEX - Admin Dashboard</title>
+<title>Z4 CODEX - Login</title>
 <link href="/favicon.ico?v=z4-admin-20261221" rel="icon"/><link href="/favicon.ico?v=z4-admin-20261221" rel="shortcut icon"/>
 <link href="/favicon-32x32.png?v=z4-admin-20261221" rel="icon" sizes="32x32" type="image/png"/>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;family=Noto+Sans+Thai:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
@@ -55,16 +55,16 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 </style>
 </head>
 <body>
-<nav aria-label="Main navigation" class="site-nav"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" id="itemManageNav" href="item.html" hidden>Item Manage</a><a class="nav-link" id="setBonusNav" href="bonus-set.html" hidden>Bonus Set</a><a class="nav-link active" href="admin.html">Admin</a></div></nav>
+<nav aria-label="Main navigation" class="site-nav"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="simulation.html">Simulation</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Login</a></div></nav>
 <main class="container">
 <section class="login-wrap panel" id="loginView">
-<div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Admin Dashboard</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
+<div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Login</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
 <form id="loginForm"><label for="loginEmail">อีเมลผู้ดูแล</label><input autocomplete="username" id="loginEmail" placeholder="admin@example.com" required="" type="email"/><label for="loginPassword">รหัสผ่าน</label><input autocomplete="current-password" id="loginPassword" placeholder="รหัสผ่าน" required="" type="password"/><div class="btn-row"><button class="btn" id="loginButton" type="submit">เข้าสู่ระบบ</button></div></form>
 <div class="notice" id="loginMessage">หน้านี้สงวนสิทธิ์สำหรับบัญชีที่ได้รับ Role ในตาราง admin_roles เท่านั้น</div>
 </section>
 <section class="login-wrap panel hidden" id="deniedView"><h2>ไม่มีสิทธิ์เข้าถึง</h2><p class="sub">บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin ใน Z4 CODEX</p><div class="btn-row"><button class="btn secondary" id="deniedLogout">ออกจากระบบ</button><a class="btn" href="index.html">กลับหน้าหลัก</a></div></section>
 <section class="hidden" id="dashboardView">
-<header class="page-head"><div><div class="eyebrow">CONTROL CENTER</div><h1>Admin Dashboard</h1><p class="sub">จัดการ Item Submission และ Feedback ของ Z4 CODEX</p></div><div class="topbar"><span class="user-chip" id="userEmail"></span><button class="btn secondary small" id="refreshButton">รีเฟรชข้อมูล</button><button class="btn danger small" id="logoutButton">ออกจากระบบ</button></div></header>
+<header class="page-head"><div><div class="eyebrow">CONTROL CENTER</div><h1>Login Dashboard</h1><p class="sub">จัดการ Item Submission และ Feedback ของ Z4 CODEX</p></div><div class="topbar"><span class="user-chip" id="userEmail"></span><button class="btn secondary small" id="refreshButton">รีเฟรชข้อมูล</button><button class="btn danger small" id="logoutButton">ออกจากระบบ</button></div></header>
 <section class="panel" id="announcementAdminPanel" hidden style="margin:14px 0;padding:16px;border:1px solid rgba(245,160,0,.4);border-radius:12px;background:#15120d">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="eyebrow">SITE ANNOUNCEMENT</div><h2 style="margin:3px 0 5px;color:#ffc400">จัดการ Announcement Bar</h2><p class="sub" style="margin:0">ข้อความจะแสดงใต้ Logo ในหน้า Home และ Feedback โดยไม่ต้อง Deploy ใหม่</p></div><label style="display:flex;align-items:center;gap:8px"><input id="announcementEnabled" type="checkbox" checked> เปิดแสดงประกาศ</label></div>
   <label for="announcementMessage" style="display:block;margin:12px 0 5px">ข้อความประกาศ</label>
