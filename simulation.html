@@ -56,6 +56,9 @@ h1{font-size:24px;margin:0 0 3px}.sub{font-size:12px;color:var(--muted);margin:0
 @keyframes z4-announcement-scroll{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.z4-announcement-track{animation:none;width:100%;white-space:normal}.z4-announcement-text{padding:0 12px}}
 @media(max-width:600px){.z4-announcement{width:calc(100% - 20px);margin:8px auto}.z4-announcement-label{padding:0 8px;font-size:9px}.z4-announcement-text{font-size:11px}}
+
+/* Hide access-mode notices on Simulation; status remains available for internal diagnostics. */
+#simulationAccessStatus{display:none!important}
 </style>
 <style id="z4-unified-font">
 :root { --z4-font: "Poppins", "Noto Sans Thai", sans-serif; }
