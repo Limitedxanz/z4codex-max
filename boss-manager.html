@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Z4 CODEX - Damage Calculator (Simulation)</title>
+<link rel="stylesheet" href="./assets/css/index.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#080808;--panel:#11100e;--line:#59400b;--gold:#ffc400;--accent:#ff9f00;--text:#f5f2ef;--muted:#aaa39a;--red:#ff4545;--green:#55df9b}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:
+    linear-gradient(180deg,rgba(5,5,5,.42) 0%,rgba(5,5,5,.58) 48%,rgba(5,5,5,.78) 100%),
+    url("img/hero-bg-1440.webp") center top / cover fixed no-repeat;
+  background-color:#080808;
+  color:var(--text);
+  font-family:"Poppins","Noto Sans Thai",sans-serif;
+  padding:16px
+}
+.wrap{display:block!important;width:min(calc(100% - 32px),960px);max-width:960px;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.topline{display:none}.brand{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--gold)}.status{font-size:10px;color:#ffc400;border:1px solid #59400b;border-radius:99px;padding:5px 9px;white-space:nowrap}
+h1{font-size:24px;margin:0 0 3px}.sub{font-size:12px;color:var(--muted);margin:0 0 13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:11px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}.eyebrow{font-size:9px;color:var(--gold);font-weight:800;letter-spacing:1.5px}.section-title{font-size:15px;font-weight:700;margin-top:2px}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;align-items:stretch}
+.boss-card{padding:11px 13px}.boss-grid{display:grid;grid-template-columns:48px 1fr 180px;gap:10px;align-items:center}
+.boss-avatar{width:46px;height:46px;border-radius:9px;border:1px solid #70500b;background:#17140a;display:grid;place-items:center;font-size:25px;color:var(--gold)}
+.boss-name{font-size:15px;font-weight:800}.boss-meta{font-size:10px;color:var(--muted);margin-top:3px}
+.hp-row{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#ccc;margin:7px 0 4px}.hp-track{height:7px;background:#282828;border-radius:20px;overflow:hidden}.hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff9f00,#ffd633);transition:width .25s}
+.field label{display:block;color:#c9c9c9;font-size:11px;margin:0 0 5px}.field input,.field select{width:100%;background:#070707;border:1px solid #333;border-radius:7px;color:var(--gold);padding:9px 10px;font-size:13px;min-height:36px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 2px #ffc40026}.field small{display:block;color:#777;font-size:10px;margin-top:4px;line-height:1.4}
+.input-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.toggle-line{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#090909;border:1px solid #292929;border-radius:8px;padding:9px 11px;margin-top:10px}
+.toggle-copy strong{display:block;font-size:12px}.toggle-copy small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.switch{position:relative;width:44px;height:25px;flex:none}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;border-radius:30px;background:#555;cursor:pointer;transition:.2s}.slider:before{content:"";position:absolute;width:17px;height:17px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s}.switch input:checked+.slider{background:var(--gold)}.switch input:checked+.slider:before{transform:translateX(19px)}
+.btn-danger{background:#3a1111!important;border:1px solid #8b2525!important;color:#ff7777!important}.manager textarea{width:100%;resize:vertical;background:#080808;border:1px solid #333;border-radius:8px;color:var(--text);padding:10px;font:inherit}.actions{display:flex;gap:8px;margin-top:11px}.btn{border:0;border-radius:7px;padding:10px 13px;font-size:12px;font-weight:800;cursor:pointer}.btn-primary{background:var(--accent);color:#111;flex:1}.btn-secondary{background:#242424;color:#eee;border:1px solid #3b3b3b}
+.damage-box{border:1px solid #59400b;background:linear-gradient(145deg,#17140a,#0b0b0b);border-radius:9px;padding:15px 10px;text-align:center}.damage-label{font-size:10px;color:#d7b94a;letter-spacing:1.3px}.damage-number{font-size:clamp(34px,5vw,48px);font-weight:900;color:var(--gold);margin:3px 0}.damage-caption{font-size:10px;color:#aaa}
+.hp-left{font-size:13px;font-weight:800;margin-top:8px}.hp-left.danger{color:var(--red)}.hp-left.alive{color:var(--green)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}.stat{background:#090909;border:1px solid #282828;border-radius:7px;padding:8px 9px}.stat span{display:block;color:#888;font-size:9px;margin-bottom:3px}.stat strong{font-size:14px;color:#eee}.stat strong.gold{color:var(--gold)}.stat strong.red{color:var(--red)}
+.note{color:#858585;font-size:10px;line-height:1.5;margin:9px 1px 0}.role-select{background:#080808;color:#ffc400;border:1px solid #444;border-radius:7px;padding:8px;font-size:11px}.manager{display:none;margin-top:12px}.manager.open{display:block}.manager-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.admin-status{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.admin-status .stat{border-color:#59400b}.admin-status strong{color:var(--gold)}.upload-input{width:100%;background:#080808;border:1px dashed #70550b;border-radius:7px;color:#ddd;padding:9px;font-size:11px}.upload-help{font-size:10px;color:#888;margin-top:5px;line-height:1.4}.preview-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}.preview-wrap img{width:110px;height:110px;object-fit:cover;border-radius:9px;border:1px solid #70550b;background:#080808}.footer{text-align:center;color:#555;font-size:10px;padding:4px}
+@media(max-width:720px){body{padding:11px;background-attachment:scroll}.wrap{width:100%;max-width:560px}.main-grid{grid-template-columns:1fr}.boss-grid{grid-template-columns:44px 1fr 145px}.boss-avatar{width:42px;height:42px;font-size:23px}.card{padding:13px}}
+@media(max-width:480px){.admin-status{grid-template-columns:1fr}h1{font-size:21px}.boss-grid{grid-template-columns:42px 1fr}.boss-grid>.field{grid-column:1/-1}.manager-grid{grid-template-columns:1fr}.actions .btn{padding:10px 8px}}
+ .simulation-warning{margin:14px 0 12px;padding:12px 14px;border:1px solid #9f2525;border-left:5px solid #e32626;border-radius:9px;background:#090909;color:#ffffff;font-size:12px;line-height:1.75;box-shadow:0 0 0 1px #ffffff0a}
+.simulation-warning strong{color:#ff5555}
+.warning-divider{border:0;border-top:1px solid #642020;margin:0 0 14px}
+.hero{max-width:1000px;margin:0 auto 14px;text-align:center}.hero img{display:block;width:min(900px,78%);height:auto;margin:0 auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.65))}@media(max-width:600px){.hero img{width:min(680px,86%)}}
+.z4-announcement{display:none;position:relative;overflow:hidden;margin:10px auto 12px;width:min(960px,calc(100% - 32px));min-height:38px;border:1px solid rgba(245,160,0,.45);border-radius:8px;background:linear-gradient(90deg,rgba(245,160,0,.16),rgba(252,194,0,.08),rgba(245,160,0,.16));color:#ffe2a0;box-shadow:0 4px 18px rgba(0,0,0,.22)}
+.z4-announcement.is-visible{display:flex;align-items:center}
+.z4-announcement-label{flex:0 0 auto;padding:0 12px;color:#ffc400;font-size:11px;font-weight:800;letter-spacing:.08em;border-right:1px solid rgba(245,160,0,.28)}
+.z4-announcement-window{overflow:hidden;min-width:0;flex:1;padding:8px 0}
+.z4-announcement-track{display:flex;width:max-content;white-space:nowrap;animation:z4-announcement-scroll var(--z4-announcement-duration,28s) linear infinite}
+.z4-announcement-text{padding-right:64px;font-size:12px;font-weight:500}
+.z4-announcement:hover .z4-announcement-track{animation-play-state:paused}
+@keyframes z4-announcement-scroll{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.z4-announcement-track{animation:none;width:100%;white-space:normal}.z4-announcement-text{padding:0 12px}}
+@media(max-width:600px){.z4-announcement{width:calc(100% - 20px);margin:8px auto}.z4-announcement-label{padding:0 8px;font-size:9px}.z4-announcement-text{font-size:11px}}
+</style>
+<style id="z4-unified-font">
+:root { --z4-font: "Poppins", "Noto Sans Thai", sans-serif; }
+html, body, button, input, select, textarea, option, optgroup,
+.nav-link, .nav-brand, .site-nav, .hero, .z4-announcement {
+  font-family: var(--z4-font) !important;
+}
+/* Compact, readable result stat cards: keep every label on one line. */
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;
+ margin-top:8px;
+}
+.stat{
+ min-width:0;
+ min-height:52px;
+ box-sizing:border-box;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ gap:5px;
+ background:linear-gradient(145deg,#101010,#090909);
+ border:1px solid #30270f;
+ border-radius:8px;
+ padding:7px 9px;
+}
+.stat span{
+ display:block;
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ color:#a9a9a9;
+ font-size:clamp(8px,0.72vw,10px);
+ line-height:1.15;
+ margin:0;
+ letter-spacing:.05px;
+}
+.stat strong{
+ display:block;
+ min-width:0;
+ font-size:13px;
+ line-height:1.15;
+ color:#f3f3f3;
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+}
+.stat strong.gold{color:var(--gold)}
+.stat strong.red{color:var(--red)}
+@media(max-width:760px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .stat{min-height:49px;padding:7px 8px}
+ .stat span{font-size:9px}
+}
+@media(max-width:380px){
+ .stats{grid-template-columns:1fr 1fr}
+ .stat span{font-size:8px}
+}
+/* Simulation-focused layout */
+.wrap{width:min(calc(100% - 40px),1320px)!important;max-width:1320px!important;margin:0 auto!important}
+#simulationAccessStatus{width:min(calc(100% - 40px),1320px)!important;max-width:1320px!important}
+.boss-manager-card{display:none!important}
+.main-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;gap:18px!important}
+.main-grid>.card{padding:22px!important;min-height:460px}
+h1{font-size:30px!important;margin:4px 0 7px!important}
+.sub{font-size:14px!important;margin-bottom:18px!important}
+.boss-card{padding:18px 20px!important;margin-bottom:16px!important}
+.boss-grid{grid-template-columns:64px minmax(0,1fr) 220px!important;gap:16px!important}
+.boss-avatar{width:62px!important;height:62px!important;font-size:30px!important}
+.boss-name{font-size:19px!important}
+.boss-meta{font-size:13px!important;line-height:1.45!important;white-space:normal;max-width:850px}
+.input-grid{gap:14px!important}
+.field label{font-size:13px!important}
+.field input,.field select{min-height:44px!important;font-size:14px!important}
+.damage-box{min-height:190px!important;padding:20px!important}
+.damage-number{font-size:42px!important}
+.stat{min-height:66px!important;padding:10px 12px!important}
+.stat span{font-size:11px!important}
+.stat strong{font-size:16px!important}
+.stats{gap:9px!important}
+.btn{font-size:14px!important;padding:12px 16px!important}
+@media(max-width:850px){
+ .wrap,#simulationAccessStatus{width:calc(100% - 24px)!important}
+ .main-grid{grid-template-columns:1fr!important}
+ .main-grid>.card{min-height:0;padding:16px!important}
+ .boss-grid{grid-template-columns:52px minmax(0,1fr)!important}
+ .boss-grid>.field{grid-column:1/-1}
+ .boss-avatar{width:50px!important;height:50px!important}
+}
+</style>
+<style>
+body{background:#080808!important}
+.site-nav,.z4-announcement,.hero,#simulationAccessStatus{display:none!important}
+.wrap{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+.wrap>*:not(.boss-manager-card){display:none!important}
+.boss-manager-card{display:none;margin:0!important;padding:18px!important}
+.boss-manager-card .manager{display:block!important}
+.boss-manager-card .section-head{margin-bottom:14px!important}
+.boss-manager-card .manager-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.boss-manager-card .field input,.boss-manager-card textarea{font-size:14px!important;min-height:42px}
+@media(max-width:650px){.boss-manager-card .manager-grid{grid-template-columns:1fr!important}}
+</style></head>
+<body>
+<nav class="site-nav" aria-label="Main navigation">
+<a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a>
+<div class="nav-links">
+<a class="nav-link" href="index.html">Home</a>
+<a class="nav-link active" aria-current="page" href="simulation.html">Simulation</a>
+<a class="nav-link" href="feedback.html">Feedback</a>
+<a class="nav-link" href="admin.html">Login</a>
+</div></nav>
+<section class="z4-announcement" id="z4Announcement" aria-label="ประกาศจาก Z4 CODEX">
+  <span class="z4-announcement-label">ANNOUNCEMENT</span>
+  <div class="z4-announcement-window"><div class="z4-announcement-track" id="z4AnnouncementTrack"><span class="z4-announcement-text" id="z4AnnouncementText"></span><span class="z4-announcement-text" aria-hidden="true" id="z4AnnouncementTextClone"></span></div></div>
+</section>
+
+<div id="simulationAccessStatus" role="status" style="width:min(calc(100% - 32px),960px);max-width:960px;margin:10px auto;color:#aaa;font-size:12px">กำลังตรวจสอบสิทธิ์ผู้ดูแล...</div>
+<div class="wrap">
+  <div class="topline"><div class="brand">Z4 DAMAGE CALCULATOR</div><div class="status">INTERACTIVE DEMO</div></div>
+  <h1>Z4 Damage Calculator (Simulation)</h1>
+  <p class="sub">ปรับค่าสเตตัส เลือกระดับสกิล แล้วทดลองโจมตีบอสได้ทันที</p>
+
+  <section class="card boss-card">
+    <div class="boss-grid">
+      <div class="boss-avatar" id="bossAvatar"><span id="bossIcon">♛</span><img id="bossCardImage" alt="Boss image" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:inherit"></div>
+      <div><div class="boss-name" id="bossName">Ancient Dragon</div><div class="boss-meta" id="bossMeta">Boss Demo · เป้าหมายสำหรับทดสอบ</div>
+        <div class="hp-row"><span>บอส HP</span><strong id="hpText">150,000 / 150,000 · 100%</strong></div>
+        <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
+      </div>
+      <div class="field"><label for="bossSelect">เลือกบอส</label><select id="bossSelect"><option value="0">Clown</option><option value="1">Clown SSS</option><option value="2">Hotel Arcade</option><option value="3">Harlem Arcade</option><option value="4">H.Rose Arcade</option><option value="5">Subway Arcade</option></select></div>
+    </div><span id="bossDefTag" style="display:none">DEF 2,500</span>
+  </section>
+
+  <div class="main-grid">
+    <section class="card">
+      <div class="section-head"><div><div class="eyebrow">ATTACK SETUP</div><div class="section-title">ตั้งค่าการโจมตี</div></div></div>
+      <div class="input-grid">
+        <div class="field"><label for="special">Special ATK</label><input id="special" type="number" min="0" step="1" value="1000"></div>
+        <div class="field"><label for="cri">Cri DMG (%)</label><input id="cri" type="number" min="0" step="0.1" value="50"></div>
+        <div class="field"><label for="skill">ระดับ SKILL</label><select id="skill"><option value="1">E+1</option><option value="2">E+2</option><option value="3">E+3</option><option value="4">E+4</option><option value="5">E+5</option><option value="6">E+6</option><option value="7">E+7</option><option value="8" selected>E+8</option><option value="9">E+9</option><option value="10">E+10</option></select></div>
+        <div class="field"><label for="userDef">Boss DEF (ปรับเอง)</label><input id="userDef" type="number" min="0" step="1" value="0"><small>ค่าเริ่มต้น 0 · ใช้ค่านี้ในการคำนวณ</small></div>
+        <div class="field"><label for="players">จำนวนที่ลงดัน</label><select id="players"><option value="1">ลงดัน 1 ตัว</option><option value="2">ลงดัน 2 ตัว</option><option value="3">ลงดัน 3 ตัว</option><option value="4">ลงดัน 4 ตัว</option></select></div>
+      </div>
+      <div class="toggle-line"><div class="toggle-copy"><strong>Fantastic Fighter</strong><small id="ffStatus" style="color:#999">ปิดใช้งาน</small></div><label class="switch"><input id="fantastic" type="checkbox"><span class="slider"></span></label></div>
+      <div class="actions"><button class="btn btn-primary" id="attackBtn">⚔ คำนวณ / โจมตี 1 ครั้ง</button><button class="btn btn-secondary" id="resetBtn">รีเซ็ตผลลัพธ์</button></div>
+      <p class="note" style="color:#ffad62">การโจมตีคำนวนจาก Critical Rate เป็น 100.0%</p>
+      <p class="note">Fantastic Fighter เพิ่มเฉพาะตัวคูณในการคำนวณ ไม่เปลี่ยนค่า Special ATK ที่กรอกไว้</p>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><div><div class="eyebrow">DAMAGE RESULT</div><div class="section-title">ผลการคำนวณ</div></div><span class="status">DEMO</span></div>
+      <div class="damage-box"><div class="damage-label">DAMAGE PER HIT</div><div class="damage-number" id="damage">68,972</div><div class="damage-caption" id="damageCaption">E+8 · FF OFF · Cri DMG ×1.50</div><div class="hp-left alive" id="hpOutcome">บอสยังเหลือ HP</div></div>
+      <div class="stats">
+        <div class="stat"><span>Special ATK</span><strong id="specialOut">1,000</strong></div>
+        <div class="stat"><span>Critical Damage</span><strong class="gold" id="criOut">×1.50</strong></div>
+        
+        <div class="stat"><span>Fantastic Fighter</span><strong id="ffOut">×1.00</strong></div>
+        <div class="stat"><span>Raw Damage (ก่อนหัก DEF)</span><strong id="rawOut">68,972</strong></div>
+        <div class="stat"><span>Boss DEF / Damage Reduction</span><strong class="red" id="defOut">2,500 / 20.0%</strong></div>
+        <div class="stat"><span>Boss Max HP</span><strong id="bossMaxOut">150,000</strong></div>
+        <div class="stat"><span>โจมตีไปแล้ว</span><strong id="hitsOut">0</strong></div>
+      </div>
+      <p class="note" id="formula">Raw Damage × (K ÷ (K + Boss DEF)) = Final Damage</p>
+    </section>
+  </div>
+
+
+
+  <section class="simulation-warning" role="note" aria-label="Simulation Only warning">
+    <strong>คำเตือน (Simulation Only):</strong> ระบบนี้เป็นการคำนวณจำลองเพื่อประเมินผลลัพธ์เบื้องต้นเท่านั้น <strong>ตัวเลขทั้งหมดยังไม่ใช่ค่าจริงที่เกิดขึ้นในเกม</strong> ผลลัพธ์จริงอาจมีการเปลี่ยนแปลงตามการอัปเดตของตัวเกม
+  </section>
+  <hr class="warning-divider">
+  <section class="card boss-manager-card">
+    <div class="section-head" style="margin-bottom:0"><div><div class="eyebrow">ADMIN / OWNER</div><div class="section-title">จัดการข้อมูลบอสและ Skill</div></div>
+      <div style="display:flex;gap:7px;align-items:center"><span id="managerRoleLabel" class="status" hidden></span><button class="btn btn-secondary" id="managerToggle" hidden>เปิด / ปิด</button></div></div>
+    <div class="manager" id="manager" hidden>
+      <div class="manager-grid">
+        <div class="field"><label for="bossNameEdit">ชื่อบอส</label><input id="bossNameEdit" value="Clown"></div>
+        <div class="field" style="grid-column:1/-1"><label for="bossDescriptionEdit">รายละเอียดบอส</label><textarea id="bossDescriptionEdit" rows="3" placeholder="รายละเอียด จุดเด่น หรือข้อมูลเพิ่มเติมของบอส"></textarea></div>
+        <div class="field"><label for="bossHpEdit">Base HP</label><input id="bossHpEdit" type="number" min="1" value="150000"></div>
+        <div class="field"><label for="bossDefEdit">Boss DEF</label><input id="bossDefEdit" type="number" min="0" value="2500"></div>
+        <div class="field"><label for="defKEdit">Defense K (ค่าคงที่)</label><input id="defKEdit" type="number" min="1" value="10000"></div>
+        <div class="field"><label for="skillDmgEdit">Skill Dmg (Base) · Admin/Owner</label><input id="skillDmgEdit" type="number" min="0" step="0.001" value="15.327"></div>
+        <div class="field"><label for="bossImageFile">อัปโหลดรูปบอส</label><input id="bossImageFile" class="upload-input" type="file" accept="image/*"><small class="upload-help">รองรับ PNG, JPG, WEBP · จัดเก็บใน Supabase Storage</small></div>
+      </div>
+      <div class="admin-status"><div class="stat"><span>Boss HP (Base)</span><strong id="adminHpStatus">150,000</strong></div><div class="stat"><span>Boss DEF</span><strong id="adminDefStatus">0</strong></div><div class="stat admin-only"><span>Skill Dmg Base (Admin)</span><strong id="adminSkillStatus">15.327</strong></div></div>
+      <div class="preview-wrap" id="bossImagePreview" style="display:none"><img id="bossImage" alt="Boss preview"><div><strong style="font-size:12px">รูปบอสปัจจุบัน</strong><div class="upload-help">รูปนี้จะแสดงแทนไอคอนบอส</div></div></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="saveBoss">บันทึกข้อมูลบอส</button>
+        <button class="btn btn-secondary" id="addBoss">+ เพิ่มบอสใหม่</button>
+        <button class="btn btn-secondary" id="removeBossImage" type="button">ลบรูปบอส</button>
+        <button class="btn btn-danger" id="deleteBoss" type="button">ลบบอสนี้</button>
+        <button class="btn btn-secondary" id="resetSkillDmg">รีเซ็ต Skill Dmg</button>
+      </div>
+      <p class="note">ปรับ Boss DEF และค่า K เพื่อทดลองผลของเกราะป้องกัน สูตรทดลอง: Final Damage = Raw Damage × K ÷ (K + Boss DEF) ค่า K สูงทำให้เกราะลด Damage ได้น้อยลง</p>
+    </div>
+  </section>
+  <div class="footer">Z4 CODEX · Damage Calculator Prototype · Boss DEF formula is experimental</div>
+</div>
+<script>
+const observed = {6:29.121,7:36.785,8:45.981,9:56.710,10:68.971};
+const bossDefaults = [
+ {name:"Clown",hp:150000,def:0,k:10000,icon:"♛",image:"",theme:"z4"},
+ {name:"Clown SSS",hp:500000,def:0,k:10000,icon:"♜",image:"",theme:"red"},
+ {name:"Hotel Arcade",hp:60000,def:0,k:10000,icon:"✦",image:"",theme:"pink"},
+ {name:"Harlem Arcade",hp:90000,def:0,k:10000,icon:"✦",image:"",theme:"orange"},
+ {name:"H.Rose Arcade",hp:120000,def:0,k:10000,icon:"✦",image:"",theme:"darkorange"},
+ {name:"Subway Arcade",hp:150000,def:0,k:10000,icon:"✦",image:"",theme:"blue"}
+];
+let bossIndex=0,bossMax=150000,currentHp=150000,hits=0,resultShown=false,skillDmgBase=15.327;
+const BOSS_BUCKET="z4-boss-images";
+let uploadedBossImage=null,removeCurrentBossImage=false,z4db=null,bossRows=[];
+function bossImageUrl(path){
+ if(!path||!z4db)return "";
+ return z4db.storage.from(BOSS_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+async function loadBossDatabase(db){
+ z4db=db;
+ const [{data:rows,error:bossError},{data:settings,error:settingsError}]=await Promise.all([
+  db.from("simulation_bosses").select("id,name,description,hp,def,k,icon,image_path,theme,sort_order,is_active").eq("is_active",true).order("sort_order").order("name"),
+  db.from("simulation_settings").select("skill_dmg_base").eq("id",1).maybeSingle()
+ ]);
+ if(bossError)throw bossError;
+ if(settingsError)throw settingsError;
+ if(settings&&Number.isFinite(Number(settings.skill_dmg_base)))skillDmgBase=Number(settings.skill_dmg_base);
+ bossRows=rows||[];
+ if(bossRows.length){
+  bossDefaults.splice(0,bossDefaults.length,...bossRows.map(r=>({
+   id:r.id,name:r.name,description:r.description||"",hp:Number(r.hp),def:Number(r.def),k:Number(r.k),
+   icon:r.icon||"♛",image:bossImageUrl(r.image_path),image_path:r.image_path||"",theme:r.theme||"z4",sort_order:r.sort_order
+  })));
+  bossIndex=0;renderBossOptions();updateBoss();update();
+ }
+ const skillEdit=document.getElementById("skillDmgEdit");
+ if(skillEdit)skillEdit.value=String(skillDmgBase);
+}
+function persistSettings(){ /* Settings are persisted through Supabase CRUD below. */ }
+function renderBossOptions(){
+ const select=$("bossSelect"),previous=bossIndex;
+ select.innerHTML="";
+ bossDefaults.forEach((b,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=b.name;select.appendChild(opt);});
+ bossIndex=Math.min(previous,bossDefaults.length-1);select.value=String(bossIndex);
+}
+function persistSettings(){ /* Shared data is stored in Supabase. */ }
+function applyBossTheme(theme){
+ const root=document.documentElement;
+ root.style.setProperty("--gold","#ff8a24");
+ $("bossIcon").style.background="#2b1b10";
+ $("bossIcon").style.borderColor="#70401f";
+ $("bossIcon").style.color="#ff9a3d";
+ $("hpFill").style.background="linear-gradient(90deg,#e66d16,#ff9a3d)";
+ document.querySelectorAll(".eyebrow").forEach(el=>el.style.color="#ff9a3d");
+ document.querySelectorAll(".damage-number").forEach(el=>el.style.color="#ff9a3d");
+ document.querySelectorAll(".admin-status .stat").forEach(el=>el.style.borderColor="#5a3820");
+}
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+function bossHpForParty(base,count){return Math.round(base*({1:1,2:1.2,3:1.3,4:1.5}[count]));}
+function coeffForLevel(level){
+ if(observed[level]!==undefined) return observed[level];
+ // Quadratic extrapolation from the measured E+6 to E+10 values; low levels are provisional.
+ return Math.max(0,0.76621429*level*level-2.29692857*level+15.31888571);
+}
+function values(){
+ const level=+$("skill").value,special=Math.max(0,Number($("special").value)||0),cri=Math.max(0,Number($("cri").value)||0),ff=$("fantastic").checked?1.3:1;
+ const coeff=coeffForLevel(level),skillScale=skillDmgBase/15.327;
+ const rawDamage=special*coeff*skillScale*(1+cri/100)*ff;
+ const boss=bossDefaults[bossIndex],defense=Math.max(0,Number($("userDef").value)||0),k=Math.max(1,boss.k);
+ const mitigation=defense/(k+defense),damage=rawDamage*k/(k+defense);
+ return {level,special,cri,ff,coeff,skillScale,rawDamage,defense,k,mitigation,damage};
+}
+function resetResult(resetHp=true){
+ resultShown=false;hits=0;
+ if(resetHp) currentHp=bossHpForParty(bossDefaults[bossIndex].hp,+$("players").value);
+ update();
+}
+function updateBoss(){
+ const b=bossDefaults[bossIndex];uploadedBossImage="";if($("bossImageFile"))$("bossImageFile").value="";
+ $("bossName").textContent=b.name;$("bossIcon").textContent=b.icon;$("bossDefTag").textContent="DEF "+fmt(b.def);$("bossMeta").textContent=(b.description||"").trim();
+ $("bossNameEdit").value=b.name;$("bossDescriptionEdit").value=b.description||"";$("bossHpEdit").value=b.hp;$("bossDefEdit").value=b.def;$("defKEdit").value=b.k;
+ $("skillDmgEdit").value=skillDmgBase;
+ $("adminHpStatus").textContent=fmt(b.hp);$("adminDefStatus").textContent=fmt(b.def);$("adminSkillStatus").textContent=skillDmgBase.toFixed(3);
+ $("userDef").value=0;
+ const img=$("bossImage"),cardImg=$("bossCardImage");
+ if(b.image){
+  img.src=b.image;cardImg.src=b.image;cardImg.style.display="block";
+  $("bossImagePreview").style.display="flex";$("bossIcon").style.display="none";
+ }else{
+  img.removeAttribute("src");cardImg.removeAttribute("src");cardImg.style.display="none";
+  $("bossImagePreview").style.display="none";$("bossIcon").style.display="grid";
+ }
+ applyBossTheme(b.theme||"purple");bossMax=bossHpForParty(b.hp,+$("players").value);currentHp=bossMax;resetResult(false);
+}
+function update(){
+ const v=values();bossMax=bossHpForParty(bossDefaults[bossIndex].hp,+$("players").value);
+ const pct=Math.max(0,Math.min(100,currentHp/bossMax*100));
+ $("hpText").textContent=fmt(currentHp)+" / "+fmt(bossMax)+" · "+pct.toFixed(1)+"%";$("hpFill").style.width=pct+"%";
+ $("damage").textContent=resultShown?fmt(v.damage):"—";
+ $("damageCaption").textContent=resultShown?`E+${v.level} · FF ${v.ff>1?"ON":"OFF"} · DEF ลด ${(v.mitigation*100).toFixed(1)}%`:"ปรับค่าแล้วกดคำนวณเพื่อดูผล";
+ $("specialOut").textContent=fmt(v.special);
+ $("criOut").textContent="×"+(1+v.cri/100).toFixed(2)+" ("+v.cri.toFixed(1)+"%)";$("ffOut").textContent=v.ff>1?"เปิดใช้งาน":"ปิดใช้งาน";
+ $("rawOut").textContent=resultShown?fmt(v.rawDamage):"—";$("defOut").textContent=fmt(v.defense)+" / "+(v.mitigation*100).toFixed(1)+"%";
+ $("bossMaxOut").textContent=fmt(bossMax);$("hitsOut").textContent=hits;
+ $("hpOutcome").textContent=currentHp<=0?"บอสถูกกำจัดแล้ว!":(resultShown?"คำนวณแล้ว":"รอคำนวณ");$("hpOutcome").className="hp-left "+(currentHp<=0?"danger":"alive");
+ $("ffStatus").textContent=v.ff>1?"เปิดใช้งาน":"ปิดใช้งาน";$("ffStatus").style.color=v.ff>1?"#55df9b":"#999";
+ $("formula").textContent=`Raw ${fmt(v.rawDamage)} × K ${fmt(v.k)} ÷ (K ${fmt(v.k)} + DEF ${fmt(v.defense)}) = ${resultShown?fmt(v.damage):"—"} · Critical Rate 100.0%`;
+}
+function applyRole(){
+ const role=window.Z4_ROLE||"user",allowed=role==="admin"||role==="owner";
+ $("manager").classList.toggle("open",allowed);
+ $("managerToggle").style.display=allowed?"inline-block":"none";
+ if(!allowed){$("manager").classList.remove("open");}
+}
+$("attackBtn").addEventListener("click",()=>{const v=values();resultShown=true;currentHp=Math.max(0,currentHp-v.damage);hits++;update();});
+$("resetBtn").addEventListener("click",()=>resetResult(true));
+["skill","players","special","cri","fantastic","userDef"].forEach(id=>$(id).addEventListener("input",()=>resetResult(true)));
+$("bossSelect").addEventListener("change",e=>{bossIndex=+e.target.value;updateBoss();});
+$("managerToggle").addEventListener("click",()=>{if(["admin","owner"].includes(window.Z4_ROLE))$("manager").classList.toggle("open");});
+
+
+$("bossImageFile").addEventListener("change",e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){alert("กรุณาเลือกไฟล์รูปภาพ");e.target.value="";return;}
+ if(file.size>5*1024*1024){alert("กรุณาใช้รูปขนาดไม่เกิน 5 MB");e.target.value="";return;}
+ uploadedBossImage=file;removeCurrentBossImage=false;
+ const previewUrl=URL.createObjectURL(file);
+ $("bossImage").src=previewUrl;$("bossCardImage").src=previewUrl;$("bossCardImage").style.display="block";$("bossImagePreview").style.display="flex";$("bossIcon").style.display="none";
+});
+$("removeBossImage").addEventListener("click",()=>{
+ if(!["admin","owner"].includes(window.Z4_ROLE)){alert("เฉพาะ Admin หรือ Owner เท่านั้น");return;}
+ uploadedBossImage=null;removeCurrentBossImage=true;
+ $("bossImageFile").value="";$("bossImagePreview").style.display="none";$("bossCardImage").style.display="none";$("bossCardImage").removeAttribute("src");$("bossIcon").style.display="grid";
+});
+$("saveBoss").addEventListener("click",async()=>{
+ if(!["admin","owner"].includes(window.Z4_ROLE)){alert("เฉพาะ Admin หรือ Owner เท่านั้น");return;}
+ if(!z4db){alert("ยังเชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่");return;}
+ const b=bossDefaults[bossIndex];
+ const payload={
+  name:$("bossNameEdit").value.trim(),description:$("bossDescriptionEdit").value.trim(),
+  hp:Math.max(1,Number($("bossHpEdit").value)||1),def:Math.max(0,Number($("bossDefEdit").value)||0),
+  k:Math.max(1,Number($("defKEdit").value)||10000)
+ };
+ if(!payload.name){alert("กรุณาระบุชื่อบอส");return;}
+ let newPath=b.image_path||null;
+ if(uploadedBossImage instanceof File){
+  const ext=(uploadedBossImage.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  newPath=`${crypto.randomUUID()}.${ext}`;
+  const {error:uploadError}=await z4db.storage.from(BOSS_BUCKET).upload(newPath,uploadedBossImage,{upsert:false,contentType:uploadedBossImage.type});
+  if(uploadError){alert("อัปโหลดรูปไม่สำเร็จ: "+uploadError.message);return;}
+ }
+ if(removeCurrentBossImage)newPath=null;
+ const {data:saved,error}=await z4db.from("simulation_bosses").update({...payload,image_path:newPath}).eq("id",b.id).select().single();
+ if(error){if(newPath&&newPath!==b.image_path)await z4db.storage.from(BOSS_BUCKET).remove([newPath]);alert("บันทึกข้อมูลบอสไม่สำเร็จ: "+error.message);return;}
+ if((removeCurrentBossImage||newPath!==b.image_path)&&b.image_path){
+  const {error:removeError}=await z4db.storage.from(BOSS_BUCKET).remove([b.image_path]);
+  if(removeError)console.warn("Old boss image cleanup failed",removeError);
+ }
+ const {error:settingError}=await z4db.from("simulation_settings").upsert({id:1,skill_dmg_base:Math.max(0,Number($("skillDmgEdit").value)||0),updated_at:new Date().toISOString()});
+ if(settingError){alert("บันทึกบอสแล้ว แต่บันทึก Skill Dmg ไม่สำเร็จ: "+settingError.message);}
+ uploadedBossImage=null;removeCurrentBossImage=false;
+ await loadBossDatabase(z4db);alert("บันทึกข้อมูลบอสเรียบร้อยแล้ว");
+});
+$("resetSkillDmg").addEventListener("click",async()=>{
+ if(!["admin","owner"].includes(window.Z4_ROLE)){alert("เฉพาะ Admin หรือ Owner เท่านั้น");return;}
+ if(!z4db){alert("ยังเชื่อมต่อฐานข้อมูลไม่สำเร็จ");return;}
+ skillDmgBase=15.327;$("skillDmgEdit").value="15.327";
+ const {error}=await z4db.from("simulation_settings").upsert({id:1,skill_dmg_base:15.327,updated_at:new Date().toISOString()});
+ if(error){alert("รีเซ็ตไม่สำเร็จ: "+error.message);return;}
+ resetResult(true);alert("รีเซ็ต Skill Dmg กลับเป็น 15.327 แล้ว");
+});
+$("addBoss").addEventListener("click",async()=>{
+ if(!["admin","owner"].includes(window.Z4_ROLE)){alert("เฉพาะ Admin หรือ Owner เท่านั้น");return;}
+ if(!z4db){alert("ยังเชื่อมต่อฐานข้อมูลไม่สำเร็จ");return;}
+ const name=prompt("กรุณาระบุชื่อบอสใหม่");if(name===null)return;
+ const cleanName=name.trim();if(!cleanName){alert("กรุณาระบุชื่อบอส");return;}
+ const {data,error}=await z4db.from("simulation_bosses").insert({name:cleanName,hp:150000,def:0,k:10000,icon:"♛",theme:"z4",sort_order:bossDefaults.length}).select().single();
+ if(error){alert("เพิ่มบอสไม่สำเร็จ: "+error.message);return;}
+ await loadBossDatabase(z4db);bossIndex=bossDefaults.findIndex(b=>b.id===data.id);renderBossOptions();updateBoss();$("manager").classList.add("open");
+ alert("เพิ่มบอสแล้ว สามารถกรอกรายละเอียดและอัปโหลดรูป จากนั้นกดบันทึกข้อมูลบอส");
+});
+$("deleteBoss").addEventListener("click",async()=>{
+ if(!["admin","owner"].includes(window.Z4_ROLE)){alert("เฉพาะ Admin หรือ Owner เท่านั้น");return;}
+ if(!z4db){alert("ยังเชื่อมต่อฐานข้อมูลไม่สำเร็จ");return;}
+ const b=bossDefaults[bossIndex];if(!b?.id){alert("ไม่พบข้อมูลบอส");return;}
+ if(!confirm(`ยืนยันลบบอส "${b.name}" ออกจากฐานข้อมูลหรือไม่?`))return;
+ const {error}=await z4db.from("simulation_bosses").delete().eq("id",b.id);
+ if(error){alert("ลบบอสไม่สำเร็จ: "+error.message);return;}
+ if(b.image_path){const {error:storageError}=await z4db.storage.from(BOSS_BUCKET).remove([b.image_path]);if(storageError)console.warn(storageError);}
+ await loadBossDatabase(z4db);bossIndex=0;updateBoss();alert("ลบบอสเรียบร้อยแล้ว");
+});
+renderBossOptions();updateBoss();
+</script>
+<script>
+(async function(){
+ const status=document.getElementById("simulationAccessStatus");
+ const manager=document.getElementById("manager");
+ const toggle=document.getElementById("managerToggle");
+ const label=document.getElementById("managerRoleLabel");
+ window.Z4_ROLE="user";
+ try{
+   const SUPABASE_URL="https://oqqfqisyvjroeuzusyni.supabase.co";
+   const SUPABASE_PUBLISHABLE_KEY="sb_publishable_gcevF9tTAJ-R2z5YghwL5Q_WZsNdVhM";
+   const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+   await loadBossDatabase(db);
+   const {data:{session},error:sessionError}=await db.auth.getSession();
+   if(sessionError)throw sessionError;
+   if(session?.user){
+     const {data,error}=await db.from("admin_roles").select("role").eq("user_id",session.user.id).maybeSingle();
+     if(error)console.warn("Admin role lookup:",error.message);
+     if(!error && data && ["admin","owner"].includes(String(data.role||"").toLowerCase())){
+       window.Z4_ROLE=String(data.role).toLowerCase();
+       manager.hidden=false;toggle.hidden=false;label.hidden=false;label.textContent=window.Z4_ROLE.toUpperCase();
+       document.querySelector(".boss-manager-card").style.display="block";
+       manager.classList.add("open");
+       status.textContent="เข้าสู่ระบบผู้ดูแลแล้ว · สามารถจัดการข้อมูลบอสได้";
+       if(typeof applyRole==="function")applyRole();
+     }else{
+       manager.hidden=true;toggle.hidden=true;
+       status.textContent="โหมดผู้ใช้งานทั่วไป · ใช้งานเครื่องคำนวณได้ตามปกติ";
+     }
+   }else{
+     manager.hidden=true;toggle.hidden=true;
+     status.textContent="โหมดผู้ใช้งานทั่วไป · หากเป็น Admin/Owner กรุณาเข้าสู่ระบบที่หน้า Login";
+   }
+ }catch(e){
+   manager.hidden=true;toggle.hidden=true;
+   status.textContent="โหลดข้อมูลบอสไม่สำเร็จ: "+(e?.message||"กรุณาตรวจสอบ Supabase");
+   console.error("Simulation initialization failed:",e);
+   alert("เชื่อมต่อข้อมูลบอสไม่สำเร็จ: "+(e?.message||"กรุณาตรวจสอบ Supabase"));
+ }
+})();
+</script>
+</script><script src="./assets/js/announcement.js"></script>
+</body>
+</html>
