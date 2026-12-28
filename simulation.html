@@ -87,7 +87,7 @@ html, body, button, input, select, textarea, option, optgroup,
 
   <section class="card boss-card">
     <div class="boss-grid">
-      <div class="boss-avatar" id="bossIcon">♛</div>
+      <div class="boss-avatar" id="bossAvatar"><span id="bossIcon">♛</span><img id="bossCardImage" alt="Boss image" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:inherit"></div>
       <div><div class="boss-name" id="bossName">Ancient Dragon</div><div class="boss-meta" id="bossMeta">Boss Demo · เป้าหมายสำหรับทดสอบ</div>
         <div class="hp-row"><span>บอส HP</span><strong id="hpText">150,000 / 150,000 · 100%</strong></div>
         <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
@@ -206,10 +206,7 @@ function renderBossOptions(){
  bossDefaults.forEach((b,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=b.name;select.appendChild(opt);});
  bossIndex=Math.min(previous,bossDefaults.length-1);select.value=String(bossIndex);
 }
-function persistSettings(){
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify({skillDmgBase,bosses:bossDefaults}));}
- catch(e){alert("บันทึกไม่สำเร็จ อาจเป็นเพราะรูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่เล็กลง");}
-}
+function persistSettings(){ /* Shared data is stored in Supabase. */ }
 function applyBossTheme(theme){
  const root=document.documentElement;
  root.style.setProperty("--gold","#ff8a24");
@@ -249,7 +246,14 @@ function updateBoss(){
  $("skillDmgEdit").value=skillDmgBase;
  $("adminHpStatus").textContent=fmt(b.hp);$("adminDefStatus").textContent=fmt(b.def);$("adminSkillStatus").textContent=skillDmgBase.toFixed(3);
  $("userDef").value=0;
- const img=$("bossImage");if(b.image){img.src=b.image;$("bossImagePreview").style.display="flex";$("bossIcon").style.display="none";}else{$("bossImagePreview").style.display="none";$("bossIcon").style.display="grid";}
+ const img=$("bossImage"),cardImg=$("bossCardImage");
+ if(b.image){
+  img.src=b.image;cardImg.src=b.image;cardImg.style.display="block";
+  $("bossImagePreview").style.display="flex";$("bossIcon").style.display="none";
+ }else{
+  img.removeAttribute("src");cardImg.removeAttribute("src");cardImg.style.display="none";
+  $("bossImagePreview").style.display="none";$("bossIcon").style.display="grid";
+ }
  applyBossTheme(b.theme||"purple");bossMax=bossHpForParty(b.hp,+$("players").value);currentHp=bossMax;resetResult(false);
 }
 function update(){
@@ -285,12 +289,12 @@ $("bossImageFile").addEventListener("change",e=>{
  if(file.size>5*1024*1024){alert("กรุณาใช้รูปขนาดไม่เกิน 5 MB");e.target.value="";return;}
  uploadedBossImage=file;removeCurrentBossImage=false;
  const previewUrl=URL.createObjectURL(file);
- $("bossImage").src=previewUrl;$("bossImagePreview").style.display="flex";$("bossIcon").style.display="none";
+ $("bossImage").src=previewUrl;$("bossCardImage").src=previewUrl;$("bossCardImage").style.display="block";$("bossImagePreview").style.display="flex";$("bossIcon").style.display="none";
 });
 $("removeBossImage").addEventListener("click",()=>{
  if(!["admin","owner"].includes(window.Z4_ROLE)){alert("เฉพาะ Admin หรือ Owner เท่านั้น");return;}
  uploadedBossImage=null;removeCurrentBossImage=true;
- $("bossImageFile").value="";$("bossImagePreview").style.display="none";$("bossIcon").style.display="grid";
+ $("bossImageFile").value="";$("bossImagePreview").style.display="none";$("bossCardImage").style.display="none";$("bossCardImage").removeAttribute("src");$("bossIcon").style.display="grid";
 });
 $("saveBoss").addEventListener("click",async()=>{
  if(!["admin","owner"].includes(window.Z4_ROLE)){alert("เฉพาะ Admin หรือ Owner เท่านั้น");return;}
@@ -362,12 +366,15 @@ renderBossOptions();updateBoss();
    const SUPABASE_URL="https://oqqfqisyvjroeuzusyni.supabase.co";
    const SUPABASE_PUBLISHABLE_KEY="sb_publishable_gcevF9tTAJ-R2z5YghwL5Q_WZsNdVhM";
    const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-   const {data:{session}}=await db.auth.getSession();
+   await loadBossDatabase(db);
+   const {data:{session},error:sessionError}=await db.auth.getSession();
+   if(sessionError)throw sessionError;
    if(session?.user){
      const {data,error}=await db.from("admin_roles").select("role").eq("user_id",session.user.id).maybeSingle();
+     if(error)console.warn("Admin role lookup:",error.message);
      if(!error && data && ["admin","owner"].includes(String(data.role||"").toLowerCase())){
        window.Z4_ROLE=String(data.role).toLowerCase();
-       manager.hidden=false; toggle.hidden=false; label.hidden=false; label.textContent=window.Z4_ROLE.toUpperCase();
+       manager.hidden=false;toggle.hidden=false;label.hidden=false;label.textContent=window.Z4_ROLE.toUpperCase();
        status.textContent="เข้าสู่ระบบผู้ดูแลแล้ว · สามารถจัดการข้อมูลบอสได้";
        if(typeof applyRole==="function")applyRole();
      }else{
@@ -380,10 +387,12 @@ renderBossOptions();updateBoss();
    }
  }catch(e){
    manager.hidden=true;toggle.hidden=true;
-   status.textContent="ไม่สามารถตรวจสอบสิทธิ์ผู้ดูแลได้ จึงปิดส่วนจัดการบอสไว้เพื่อความปลอดภัย";
-   console.error(e);
+   status.textContent="โหลดข้อมูลบอสไม่สำเร็จ: "+(e?.message||"กรุณาตรวจสอบ Supabase");
+   console.error("Simulation initialization failed:",e);
+   alert("เชื่อมต่อข้อมูลบอสไม่สำเร็จ: "+(e?.message||"กรุณาตรวจสอบ Supabase"));
  }
 })();
+</script>
 </script><script src="./assets/js/announcement.js"></script>
 </body>
 </html>
