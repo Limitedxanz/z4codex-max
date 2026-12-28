@@ -921,7 +921,7 @@ async function saveSetBonus(){
   const startDate=type==="limited_event"?String($("#sbStarts").value||"").trim():"";
   const endDate=type==="limited_event"?String($("#sbEnds").value||"").trim():"";
   const isDateOnly=value=>{
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
     const [y,m,d]=value.split("-").map(Number);
     const check=new Date(Date.UTC(y,m-1,d));
     return check.getUTCFullYear()===y && check.getUTCMonth()===m-1 && check.getUTCDate()===d;
