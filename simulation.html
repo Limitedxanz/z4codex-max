@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Z4 CODEX - Damage Calculator (Simulation)</title>
@@ -16,7 +17,7 @@ body{
     url("img/hero-bg-1440.webp") center top / cover fixed no-repeat;
   background-color:#080808;
   color:var(--text);
-  font-family:Arial,"Noto Sans Thai",sans-serif;
+  font-family:"Poppins","Noto Sans Thai",sans-serif;
   padding:16px
 }
 .wrap{display:block!important;width:min(calc(100% - 32px),960px);max-width:960px;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
@@ -55,6 +56,13 @@ h1{font-size:24px;margin:0 0 3px}.sub{font-size:12px;color:var(--muted);margin:0
 @keyframes z4-announcement-scroll{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.z4-announcement-track{animation:none;width:100%;white-space:normal}.z4-announcement-text{padding:0 12px}}
 @media(max-width:600px){.z4-announcement{width:calc(100% - 20px);margin:8px auto}.z4-announcement-label{padding:0 8px;font-size:9px}.z4-announcement-text{font-size:11px}}
+</style>
+<style id="z4-unified-font">
+:root { --z4-font: "Poppins", "Noto Sans Thai", sans-serif; }
+html, body, button, input, select, textarea, option, optgroup,
+.nav-link, .nav-brand, .site-nav, .hero, .z4-announcement {
+  font-family: var(--z4-font) !important;
+}
 </style>
 </head>
 <body>
