@@ -886,7 +886,7 @@ function updateSetBonusItemSelection(){
 // datetime-local แสดงเวลาไทยเสมอ และส่ง ISO พร้อม offset +07:00 ไปยัง Supabase
 // แปลงวันที่ปฏิทินไทยเป็นช่วงเวลา UTC+7 โดยผู้ใช้ไม่ต้องระบุเวลา
 function localDateToISO(value,endOfDay=false){
-  if(!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return null;
+  if(!value || !/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
   return endOfDay ? `${value}T23:59:59.999+07:00` : `${value}T00:00:00+07:00`;
 }
 function isoToBangkokDate(value){
