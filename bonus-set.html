@@ -291,7 +291,11 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <label>กลุ่มอุปกรณ์<select id="sbGroup"><option value="nm">Normal Slot</option><option value="de">DE Slot</option></select></label>
 <label>สถานะ<select id="sbActive"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
 </div>
-<div hidden id="sbSchedule"><input id="sbStarts" type="hidden"/><input id="sbEnds" type="hidden"/></div>
+<div class="form-grid" id="sbSchedule" hidden>
+<label>วันและเวลาเริ่มต้น (เวลาไทย, UTC+7)<input id="sbStarts" type="datetime-local" step="60"/></label>
+<label>วันและเวลาสิ้นสุด (เวลาไทย, UTC+7)<input id="sbEnds" type="datetime-local" step="60"/></label>
+<p class="muted" style="grid-column:1/-1;margin:0">Limited Event จะเริ่มและสิ้นสุดอัตโนมัติตามวันเวลาที่กำหนด โดยไม่ต้องเปิด/ปิดเอง</p>
+</div>
 <label style="display:block;margin:10px 0">รายละเอียด<textarea id="sbDescription" placeholder="รายละเอียด Set Bonus (ไม่บังคับ)" rows="2"></textarea></label>
 <div class="sb-item-picker" style="margin:10px 0">
 <label for="sbItemSearch" style="display:block;margin-bottom:6px">เลือกไอเทมที่ต้องใส่ให้ครบ <span class="muted">เลือกได้หลายชิ้น แต่ต้องไม่ซ้ำ Item Part</span></label>
@@ -840,7 +844,11 @@ function renderSbTiers(){
 }
 function addSbTier(pieces=3,stats={}){sbTierDraft.push({pieces,stats:{...stats}});renderSbTiers();}
 function buildSetBonusForm(){
-  $("#sbType").addEventListener("change",()=>{$("#sbSchedule").hidden=$("#sbType").value!=="limited_event";});
+  $("#sbType").addEventListener("change",()=>{
+    const limited=$("#sbType").value==="limited_event";
+    $("#sbSchedule").hidden=!limited;
+    $("#sbStarts").required=limited;$("#sbEnds").required=limited;
+  });
   $("#sbGroup").addEventListener("change",populateSetBonusItems);
   $("#sbItemSearch").addEventListener("input",filterSetBonusItems);
   $("#sbItemChoices").addEventListener("change",e=>{
@@ -875,7 +883,22 @@ function updateSetBonusItemSelection(){
   const selected=[...($("#sbRequirements")?.selectedOptions||[])];
   $("#sbSelectedCount").textContent=`เลือกแล้ว ${selected.length} ชิ้น`;
 }
-function localDateTimeToISO(value){if(!value)return null;const d=new Date(value);if(!Number.isFinite(d.getTime()))return null;return d.toISOString();}
+// datetime-local แสดงเวลาไทยเสมอ และส่ง ISO พร้อม offset +07:00 ไปยัง Supabase
+function localDateTimeToISO(value){
+  if(!value)return null;
+  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
+  if(!match)return null;
+  const [,y,mo,d,h,mi]=match;
+  return `${y}-${mo}-${d}T${h}:${mi}:00+07:00`;
+}
+function isoToBangkokInput(value){
+  if(!value)return "";
+  const d=new Date(value);
+  if(!Number.isFinite(d.getTime()))return "";
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
 function formatSetBonusPeriod(starts,ends){
   if(!starts&&!ends)return "ไม่กำหนดระยะเวลา";
   const fmt=value=>value?new Intl.DateTimeFormat("th-TH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Bangkok"}).format(new Date(value)):"";
@@ -883,22 +906,26 @@ function formatSetBonusPeriod(starts,ends){
 }
 function resetSetBonusForm(){
   editingSetBonusId=null;["sbName","sbDescription","sbStarts","sbEnds"].forEach(id=>$("#"+id).value="");
-  $("#sbType").value="permanent";$("#sbGroup").value="nm";$("#sbActive").value="true";$("#sbSchedule").hidden=true;$("#sbRequirements").selectedIndex=-1;$("#sbItemSearch").value="";
+  $("#sbType").value="permanent";$("#sbGroup").value="nm";$("#sbActive").value="true";$("#sbSchedule").hidden=true;$("#sbStarts").required=false;$("#sbEnds").required=false;$("#sbRequirements").selectedIndex=-1;$("#sbItemSearch").value="";
   sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึก Set Bonus";$("#sbMessage").textContent="";populateSetBonusItems();
 }
 async function loadSetBonusManager(){
   if(!canManagePublished())return;const host=$("#sbList");if(!host)return;host.innerHTML='<div class="loading">กำลังโหลด...</div>';
   const {data,error}=await db.from("item_set_bonuses").select("id,name,description,bonus_type,starts_at,ends_at,stats,is_active,created_at").order("created_at",{ascending:false});
   if(error){host.innerHTML=`<div class="empty error">${escapeHtml(error.message)}</div>`;return;}
-  host.innerHTML=(data||[]).map(x=>`<div class="sb-row"><div><strong>${escapeHtml(x.name)}</strong><br><small>${x.bonus_type==="permanent"?"Permanent":"Limited Event"} · ${(x.stats?.tiers||[]).length} ระดับ · สถานะ: ${x.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</small></div><div><button class="btn small" type="button" data-sb-edit="${x.id}">แก้ไข</button><button class="btn small danger" type="button" data-sb-delete="${x.id}">ลบ</button></div></div>`).join("")||'<div class="empty">ยังไม่มี Set Bonus</div>';host._rows=data||[];
+  host.innerHTML=(data||[]).map(x=>`<div class="sb-row"><div><strong>${escapeHtml(x.name)}</strong><br><small>${x.bonus_type==="permanent"?"Permanent":"Limited Event"} · ${(x.stats?.tiers||[]).length} ระดับ${x.bonus_type==="limited_event"?" · "+escapeHtml(formatSetBonusPeriod(x.starts_at,x.ends_at)):""} · สถานะ: ${x.is_active?"เปิดใช้งาน":"ปิดใช้งาน"}</small></div><div><button class="btn small" type="button" data-sb-edit="${x.id}">แก้ไข</button><button class="btn small danger" type="button" data-sb-delete="${x.id}">ลบ</button></div></div>`).join("")||'<div class="empty">ยังไม่มี Set Bonus</div>';host._rows=data||[];
 }
 async function saveSetBonus(){
   if(!canManagePublished()){alert("เฉพาะ Owner/Admin เท่านั้น");return;}
   const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
   if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
-  // Set Bonus ใช้สถานะเปิด/ปิดโดย Admin เท่านั้น ไม่กำหนดช่วงเวลา
-  const starts=null,ends=null;
+  const starts=type==="limited_event"?localDateTimeToISO($("#sbStarts").value):null;
+  const ends=type==="limited_event"?localDateTimeToISO($("#sbEnds").value):null;
+  if(type==="limited_event"&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){
+    alert("กรุณากำหนดวันเวลาเริ่มต้นและสิ้นสุดให้ถูกต้อง โดยเวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น");
+    return;
+  }
   const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)])),special_ability:String(t.special_ability||"").trim()})).sort((a,b)=>a.pieces-b.pieces);
   if(!tiers.length||tiers.some(t=>!Number.isInteger(t.pieces)||t.pieces<1||t.pieces>selected.length)){alert("จำนวนชิ้นของแต่ละระดับต้องเป็นจำนวนเต็ม และไม่เกินจำนวนไอเทมที่เลือก");return;}
   if(new Set(tiers.map(t=>t.pieces)).size!==tiers.length){alert("จำนวนชิ้นของแต่ละระดับต้องไม่ซ้ำกัน");return;}
@@ -910,7 +937,7 @@ $("#sbSave")?.addEventListener("click",saveSetBonus);$("#sbCancel")?.addEventLis
 $("#sbList")?.addEventListener("click",async e=>{
   const edit=e.target.closest("[data-sb-edit]");
   if(edit){const row=($("#sbList")._rows||[]).find(x=>x.id===edit.dataset.sbEdit);if(!row)return;const {data:reqs,error}=await db.from("item_set_bonus_requirements").select("item_id,item_part").eq("set_bonus_id",row.id);if(error){alert(error.message);return;}
-    editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbSchedule").hidden=row.bonus_type!=="limited_event";$("#sbStarts").value=row.starts_at?new Date(row.starts_at).toISOString().slice(0,16):"";$("#sbEnds").value=row.ends_at?new Date(row.ends_at).toISOString().slice(0,16):"";$("#sbActive").value=String(!!row.is_active);
+    editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbSchedule").hidden=row.bonus_type!=="limited_event";$("#sbStarts").required=row.bonus_type==="limited_event";$("#sbEnds").required=row.bonus_type==="limited_event";$("#sbStarts").value=isoToBangkokInput(row.starts_at);$("#sbEnds").value=isoToBangkokInput(row.ends_at);$("#sbActive").value=String(!!row.is_active);
     const group=(reqs||[]).every(x=>x.item_part.startsWith("de_"))?"de":"nm";$("#sbGroup").value=group;populateSetBonusItems();const ids=new Set((reqs||[]).map(x=>String(x.item_id)));[...$("#sbRequirements").options].forEach(o=>o.selected=ids.has(String(o.value)));populateSetBonusItems();
     const stored=Array.isArray(row.stats?.tiers)?row.stats.tiers: [{pieces:(reqs||[]).length,stats:row.stats||{}}];sbTierDraft=stored.map(t=>({pieces:Number(t.pieces)||1,stats:{...(t.stats||{})},special_ability:String(t.special_ability||"")}));if(!sbTierDraft.length)sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึกการแก้ไข";$("#sbMessage").textContent="กำลังแก้ไข "+row.name;$("#setBonusManager").scrollIntoView({behavior:"smooth",block:"start"});return;
   }

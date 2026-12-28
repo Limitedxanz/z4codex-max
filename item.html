@@ -835,6 +835,8 @@ function showAccess(message, denied=false){
   $("#publishedManager").hidden=true;
 }
 async function authorizeItemManager(session){
+  $("#itemManageNav").hidden=true;
+  $("#setBonusNav").hidden=true;
   $("#accessState").hidden=true;
   $("#publishedManager").hidden=true;
   if(!session?.user){showAccess("กรุณาเข้าสู่ระบบด้วยบัญชี Owner หรือ Admin ก่อน");return;}
@@ -845,6 +847,9 @@ async function authorizeItemManager(session){
     showAccess("หน้านี้สงวนสิทธิ์เฉพาะ Owner และ Admin เท่านั้น",true);
     return;
   }
+  // แสดงเมนูจัดการเฉพาะ Owner/Admin ที่ผ่านการตรวจสอบสิทธิ์แล้ว
+  $("#itemManageNav").hidden=false;
+  $("#setBonusNav").hidden=false;
   $("#publishedManager").hidden=false;
   buildNewItemForm();
   await loadPublishedItems();
@@ -857,7 +862,13 @@ async function authorizeItemManager(session){
   await authorizeItemManager(data.session);
 })();
 db.auth.onAuthStateChange(async(_event,session)=>{
-  if(!session){currentRole=null;publishedItems=[];showAccess("เซสชันหมดอายุหรือออกจากระบบแล้ว กรุณาเข้าสู่ระบบใหม่");}
+  if(!session){
+    currentRole=null;publishedItems=[];
+    $("#itemManageNav").hidden=true;$("#setBonusNav").hidden=true;
+    showAccess("เซสชันหมดอายุหรือออกจากระบบแล้ว กรุณาเข้าสู่ระบบใหม่");
+  }else{
+    setTimeout(()=>authorizeItemManager(session),0);
+  }
 });
 
 </script>

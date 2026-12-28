@@ -260,8 +260,14 @@ async function loadSetBonuses(){
       itemNames=items||[];
     }
     const nameById=new Map(itemNames.map(x=>[String(x.id),x.name]));
-    // Limited Event ไม่ผูกกับวันเวลา: แสดงต่อเนื่องจนกว่า Admin จะปิดใช้งานหรือลบ
+    // Permanent แสดงตามสถานะเปิดใช้งาน ส่วน Limited Event แสดงเฉพาะในช่วงวันเวลาที่กำหนด (เวลาไทยเก็บเป็น timestamptz)
+    const now=Date.now();
     activeSetBonuses=(sets||[])
+      .filter(x=>{
+        if(x.bonus_type!=="limited_event") return true;
+        const start=Date.parse(x.starts_at),end=Date.parse(x.ends_at);
+        return Number.isFinite(start)&&Number.isFinite(end)&&now>=start&&now<end;
+      })
       .map(x=>({...x,requirements:(reqs||[]).filter(r=>r.set_bonus_id===x.id).map(r=>({...r,item_name:nameById.get(String(r.item_id))||""}))}));
     render();
   }catch(err){
