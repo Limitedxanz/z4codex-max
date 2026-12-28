@@ -164,6 +164,17 @@ async function checkAdmin(session){
   if(itemManageNav) itemManageNav.hidden=!canSeeManagerTabs;
   if($("#setBonusNav")) $("#setBonusNav").hidden=!canSeeManagerTabs;
   show("dashboardView");
+  // The manager iframe may have initialized before the user signed in (as a public visitor).
+  // Reload it only after the parent page has confirmed the Admin/Owner session so it can
+  // read the persisted Supabase session and immediately load the boss database.
+  if(canSeeManagerTabs && simulationBossAdminPanel){
+    const managerFrame=$("#simulationBossManagerFrame");
+    if(managerFrame){
+      const frameUrl=new URL(managerFrame.getAttribute("src") || "boss-manager.html", window.location.href);
+      frameUrl.searchParams.set("authRefresh", String(Date.now()));
+      managerFrame.src=frameUrl.toString();
+    }
+  }
   await Promise.all([loadSubmissions(),loadPublishedItems(),loadAnnouncementAdmin()]);
 }
 
