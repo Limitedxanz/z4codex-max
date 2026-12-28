@@ -50,41 +50,45 @@ grant select on public.simulation_bosses, public.simulation_settings to anon, au
 grant insert, update, delete on public.simulation_bosses to authenticated;
 grant insert, update on public.simulation_settings to authenticated;
 
+-- SECURITY DEFINER helper: RLS policies must not query admin_roles directly,
+-- because browser roles may not have table privileges for nested policy evaluation.
+create or replace function public.z4_is_sim_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.admin_roles ar
+    where ar.user_id = auth.uid()
+      and lower(ar.role) in ('owner','admin')
+  );
+$$;
+revoke all on function public.z4_is_sim_admin() from public;
+grant execute on function public.z4_is_sim_admin() to anon, authenticated;
+
 drop policy if exists "Public read active simulation bosses" on public.simulation_bosses;
 create policy "Public read active simulation bosses"
 on public.simulation_bosses for select to anon, authenticated
-using (is_active = true or exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id = auth.uid() and ar.role in ('owner','admin')
-));
+using (is_active = true or public.z4_is_sim_admin());
 
 drop policy if exists "Owner Admin insert simulation bosses" on public.simulation_bosses;
 create policy "Owner Admin insert simulation bosses"
 on public.simulation_bosses for insert to authenticated
-with check (exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id = auth.uid() and ar.role in ('owner','admin')
-));
+with check (public.z4_is_sim_admin());
 
 drop policy if exists "Owner Admin update simulation bosses" on public.simulation_bosses;
 create policy "Owner Admin update simulation bosses"
 on public.simulation_bosses for update to authenticated
-using (exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id = auth.uid() and ar.role in ('owner','admin')
-))
-with check (exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id = auth.uid() and ar.role in ('owner','admin')
-));
+using (public.z4_is_sim_admin())
+with check (public.z4_is_sim_admin());
 
 drop policy if exists "Owner Admin delete simulation bosses" on public.simulation_bosses;
 create policy "Owner Admin delete simulation bosses"
 on public.simulation_bosses for delete to authenticated
-using (exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id = auth.uid() and ar.role in ('owner','admin')
-));
+using (public.z4_is_sim_admin());
 
 drop policy if exists "Public read simulation settings" on public.simulation_settings;
 create policy "Public read simulation settings"
@@ -93,14 +97,8 @@ on public.simulation_settings for select to anon, authenticated using (id = 1);
 drop policy if exists "Owner Admin update simulation settings" on public.simulation_settings;
 create policy "Owner Admin update simulation settings"
 on public.simulation_settings for all to authenticated
-using (exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id = auth.uid() and ar.role in ('owner','admin')
-))
-with check (exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id = auth.uid() and ar.role in ('owner','admin')
-));
+using (public.z4_is_sim_admin())
+with check (public.z4_is_sim_admin());
 
 -- Public bucket: everyone can view boss artwork; only Owner/Admin can manage files.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
@@ -117,34 +115,22 @@ drop policy if exists "Owner Admin upload Z4 boss images" on storage.objects;
 create policy "Owner Admin upload Z4 boss images"
 on storage.objects for insert to authenticated
 with check (
- bucket_id='z4-boss-images' and exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id=auth.uid() and ar.role in ('owner','admin')
- )
+ bucket_id='z4-boss-images' and public.z4_is_sim_admin()
 );
 
 drop policy if exists "Owner Admin update Z4 boss images" on storage.objects;
 create policy "Owner Admin update Z4 boss images"
 on storage.objects for update to authenticated
 using (
- bucket_id='z4-boss-images' and exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id=auth.uid() and ar.role in ('owner','admin')
- )
+ bucket_id='z4-boss-images' and public.z4_is_sim_admin()
 )
 with check (
- bucket_id='z4-boss-images' and exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id=auth.uid() and ar.role in ('owner','admin')
- )
+ bucket_id='z4-boss-images' and public.z4_is_sim_admin()
 );
 
 drop policy if exists "Owner Admin delete Z4 boss images" on storage.objects;
 create policy "Owner Admin delete Z4 boss images"
 on storage.objects for delete to authenticated
 using (
- bucket_id='z4-boss-images' and exists (
-  select 1 from public.admin_roles ar
-  where ar.user_id=auth.uid() and ar.role in ('owner','admin')
- )
+ bucket_id='z4-boss-images' and public.z4_is_sim_admin()
 );
