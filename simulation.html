@@ -63,6 +63,57 @@ html, body, button, input, select, textarea, option, optgroup,
 .nav-link, .nav-brand, .site-nav, .hero, .z4-announcement {
   font-family: var(--z4-font) !important;
 }
+/* Compact, readable result stat cards: keep every label on one line. */
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;
+ margin-top:8px;
+}
+.stat{
+ min-width:0;
+ min-height:52px;
+ box-sizing:border-box;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ gap:5px;
+ background:linear-gradient(145deg,#101010,#090909);
+ border:1px solid #30270f;
+ border-radius:8px;
+ padding:7px 9px;
+}
+.stat span{
+ display:block;
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ color:#a9a9a9;
+ font-size:clamp(8px,0.72vw,10px);
+ line-height:1.15;
+ margin:0;
+ letter-spacing:.05px;
+}
+.stat strong{
+ display:block;
+ min-width:0;
+ font-size:13px;
+ line-height:1.15;
+ color:#f3f3f3;
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+}
+.stat strong.gold{color:var(--gold)}
+.stat strong.red{color:var(--red)}
+@media(max-width:760px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .stat{min-height:49px;padding:7px 8px}
+ .stat span{font-size:9px}
+}
+@media(max-width:380px){
+ .stats{grid-template-columns:1fr 1fr}
+ .stat span{font-size:8px}
+}
 </style>
 </head>
 <body>
