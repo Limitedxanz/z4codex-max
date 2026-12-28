@@ -292,8 +292,8 @@ a{color:inherit;text-decoration:none}.site-nav{max-width:1380px;margin:18px auto
 <label>สถานะ<select id="sbActive"><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></label>
 </div>
 <div class="form-grid" id="sbSchedule" hidden>
-<label>วันและเวลาเริ่มต้น (เวลาไทย, UTC+7)<input id="sbStarts" type="datetime-local" step="60"/></label>
-<label>วันและเวลาสิ้นสุด (เวลาไทย, UTC+7)<input id="sbEnds" type="datetime-local" step="60"/></label>
+<label>วันที่เริ่มต้น (เวลาไทย)<input id="sbStarts" type="date"/></label>
+<label>วันที่สิ้นสุด (เวลาไทย)<input id="sbEnds" type="date"/></label>
 <p class="muted" style="grid-column:1/-1;margin:0">Limited Event จะเริ่มและสิ้นสุดอัตโนมัติตามวันเวลาที่กำหนด โดยไม่ต้องเปิด/ปิดเอง</p>
 </div>
 <label style="display:block;margin:10px 0">รายละเอียด<textarea id="sbDescription" placeholder="รายละเอียด Set Bonus (ไม่บังคับ)" rows="2"></textarea></label>
@@ -884,20 +884,18 @@ function updateSetBonusItemSelection(){
   $("#sbSelectedCount").textContent=`เลือกแล้ว ${selected.length} ชิ้น`;
 }
 // datetime-local แสดงเวลาไทยเสมอ และส่ง ISO พร้อม offset +07:00 ไปยัง Supabase
-function localDateTimeToISO(value){
-  if(!value)return null;
-  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
-  if(!match)return null;
-  const [,y,mo,d,h,mi]=match;
-  return `${y}-${mo}-${d}T${h}:${mi}:00+07:00`;
+// แปลงวันที่ปฏิทินไทยเป็นช่วงเวลา UTC+7 โดยผู้ใช้ไม่ต้องระบุเวลา
+function localDateToISO(value,endOfDay=false){
+  if(!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return null;
+  return endOfDay ? `${value}T23:59:59.999+07:00` : `${value}T00:00:00+07:00`;
 }
-function isoToBangkokInput(value){
+function isoToBangkokDate(value){
   if(!value)return "";
   const d=new Date(value);
   if(!Number.isFinite(d.getTime()))return "";
-  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
   const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+  return `${p.year}-${p.month}-${p.day}`;
 }
 function formatSetBonusPeriod(starts,ends){
   if(!starts&&!ends)return "ไม่กำหนดระยะเวลา";
@@ -920,10 +918,10 @@ async function saveSetBonus(){
   const name=$("#sbName").value.trim(),type=$("#sbType").value,selected=[...$("#sbRequirements").selectedOptions],parts=selected.map(o=>o.dataset.part);
   if(!name||!selected.length){alert("กรุณากรอกชื่อและเลือกไอเทมในชุดอย่างน้อย 1 ชิ้น");return;}
   if(new Set(parts).size!==parts.length){alert("เลือกไอเทมซ้ำ Item Part ไม่ได้");return;}
-  const starts=type==="limited_event"?localDateTimeToISO($("#sbStarts").value):null;
-  const ends=type==="limited_event"?localDateTimeToISO($("#sbEnds").value):null;
+  const starts=type==="limited_event"?localDateToISO($("#sbStarts").value,false):null;
+  const ends=type==="limited_event"?localDateToISO($("#sbEnds").value,true):null;
   if(type==="limited_event"&&(!starts||!ends||Date.parse(ends)<=Date.parse(starts))){
-    alert("กรุณากำหนดวันเวลาเริ่มต้นและสิ้นสุดให้ถูกต้อง โดยเวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น");
+    alert("กรุณากำหนดวันที่เริ่มต้นและสิ้นสุดให้ถูกต้อง โดยวันที่สิ้นสุดต้องไม่อยู่ก่อนวันที่เริ่มต้น");
     return;
   }
   const tiers=sbTierDraft.map(t=>({pieces:Number(t.pieces),stats:Object.fromEntries(SB_FIELDS.map(([,key])=>[key,Number(t.stats?.[key]||0)])),special_ability:String(t.special_ability||"").trim()})).sort((a,b)=>a.pieces-b.pieces);
@@ -937,7 +935,7 @@ $("#sbSave")?.addEventListener("click",saveSetBonus);$("#sbCancel")?.addEventLis
 $("#sbList")?.addEventListener("click",async e=>{
   const edit=e.target.closest("[data-sb-edit]");
   if(edit){const row=($("#sbList")._rows||[]).find(x=>x.id===edit.dataset.sbEdit);if(!row)return;const {data:reqs,error}=await db.from("item_set_bonus_requirements").select("item_id,item_part").eq("set_bonus_id",row.id);if(error){alert(error.message);return;}
-    editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbSchedule").hidden=row.bonus_type!=="limited_event";$("#sbStarts").required=row.bonus_type==="limited_event";$("#sbEnds").required=row.bonus_type==="limited_event";$("#sbStarts").value=isoToBangkokInput(row.starts_at);$("#sbEnds").value=isoToBangkokInput(row.ends_at);$("#sbActive").value=String(!!row.is_active);
+    editingSetBonusId=row.id;$("#sbName").value=row.name;$("#sbDescription").value=row.description||"";$("#sbType").value=row.bonus_type;$("#sbSchedule").hidden=row.bonus_type!=="limited_event";$("#sbStarts").required=row.bonus_type==="limited_event";$("#sbEnds").required=row.bonus_type==="limited_event";$("#sbStarts").value=isoToBangkokDate(row.starts_at);$("#sbEnds").value=isoToBangkokDate(row.ends_at);$("#sbActive").value=String(!!row.is_active);
     const group=(reqs||[]).every(x=>x.item_part.startsWith("de_"))?"de":"nm";$("#sbGroup").value=group;populateSetBonusItems();const ids=new Set((reqs||[]).map(x=>String(x.item_id)));[...$("#sbRequirements").options].forEach(o=>o.selected=ids.has(String(o.value)));populateSetBonusItems();
     const stored=Array.isArray(row.stats?.tiers)?row.stats.tiers: [{pieces:(reqs||[]).length,stats:row.stats||{}}];sbTierDraft=stored.map(t=>({pieces:Number(t.pieces)||1,stats:{...(t.stats||{})},special_ability:String(t.special_ability||"")}));if(!sbTierDraft.length)sbTierDraft=[{pieces:3,stats:{}}];renderSbTiers();$("#sbSave").textContent="บันทึกการแก้ไข";$("#sbMessage").textContent="กำลังแก้ไข "+row.name;$("#setBonusManager").scrollIntoView({behavior:"smooth",block:"start"});return;
   }
