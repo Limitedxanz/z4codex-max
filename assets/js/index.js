@@ -722,6 +722,23 @@ $("#clearDESlots").onclick = () => {
   say("ล้างข้อมูล DE Slot แล้ว");
 };
 
+
+// ล้างเฉพาะ Orb Slot ทั้ง 9 ช่อง โดยไม่กระทบไอเทมและค่าสเตตัสส่วนอื่น
+function emptyOrbSlots(group){
+  const target=group==="normal"?normalPicked:picked;
+  let removed=0;
+  for(let i=1;i<=9;i++){
+    const key="orb"+i;
+    if(Object.prototype.hasOwnProperty.call(target,key)){delete target[key];removed++;}
+  }
+  if(!removed){say("Orb Slot ว่างอยู่แล้ว");return;}
+  persistState();
+  render();
+  say(`ล้าง Orb Slot ${removed} ช่องแล้ว`);
+}
+$("#emptyNormalOrbs").onclick=()=>emptyOrbSlots("normal");
+$("#emptyDEOrbs").onclick=()=>emptyOrbSlots("de");
+
 // จัดการชุดสเตตัสโบนัสที่ผู้ใช้สร้างเอง
 $("#addCustomSet").onclick = () => {
   const id = nextCustomId++;

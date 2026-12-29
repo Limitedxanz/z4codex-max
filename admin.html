@@ -77,7 +77,7 @@ html, body, button, input, select, textarea, option, optgroup,
  <div><div class="eyebrow">SIMULATION DATABASE</div><h2 style="margin:3px 0 5px;color:#ffc400">จัดการข้อมูลบอสและ Skill Damage</h2><p class="sub" style="margin:0">เพิ่ม แก้ไข ลบข้อมูลบอส และจัดการภาพบอสสำหรับหน้า Simulation</p></div>
  <a class="btn secondary small" href="boss-manager.html" target="_blank" rel="noopener">เปิดหน้าเต็ม</a>
 </div>
-<iframe id="simulationBossManagerFrame" src="boss-manager.html" title="Boss and Skill Manager" loading="eager" style="display:block;width:100%;min-height:760px;height:820px;border:1px solid #3b300f;border-radius:10px;background:#080808"></iframe>
+<iframe id="simulationBossManagerFrame" src="boss-manager.html" title="Boss and Skill Manager" loading="eager" style="display:block;width:100%;min-height:980px;height:980px;border:1px solid #3b300f;border-radius:10px;background:#080808;overflow:hidden"></iframe>
 </section>
 <section class="panel" id="announcementAdminPanel" hidden style="margin:14px 0;padding:16px;border:1px solid rgba(245,160,0,.4);border-radius:12px;background:#15120d">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="eyebrow">SITE ANNOUNCEMENT</div><h2 style="margin:3px 0 5px;color:#ffc400">จัดการ Announcement Bar</h2><p class="sub" style="margin:0">ข้อความจะแสดงใต้ Logo ในหน้า Home และ Feedback โดยไม่ต้อง Deploy ใหม่</p></div><label style="display:flex;align-items:center;gap:8px"><input id="announcementEnabled" type="checkbox" checked> เปิดแสดงประกาศ</label></div>
@@ -616,6 +616,18 @@ $("#queue").addEventListener("click",async e=>{
   alert(status==="approved"?"อนุมัติไอเทมและบันทึกลงฐานข้อมูลแล้ว": "อัปเดตสถานะเรียบร้อยแล้ว");
   await loadSubmissions();
 });
+
+window.addEventListener("message",(event)=>{
+  if(event.origin!==window.location.origin)return;
+  if(event.data?.type!=="z4-boss-manager-height")return;
+  const frame=$("#simulationBossManagerFrame");
+  const height=Number(event.data.height);
+  if(frame && Number.isFinite(height) && height>300 && height<10000){
+    frame.style.height=Math.ceil(height+8)+"px";
+    frame.style.minHeight="0";
+  }
+});
+
 (async()=>{const {data,error}=await db.auth.getSession();if(error){setLoginMessage(error.message,true);return;}await checkAdmin(data.session);})();
 db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;if($("#setBonusNav"))$("#setBonusNav").hidden=true;show("loginView");}});
 
