@@ -616,7 +616,8 @@ renderBossOptions();updateBoss();
 <script>
 (function(){
   function reportHeight(){
-    const height=Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0);
+    const panel=document.querySelector('.boss-manager-card');
+    const height=panel ? Math.ceil(panel.getBoundingClientRect().height + window.scrollY) : Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0);
     try{window.parent.postMessage({type:'z4-boss-manager-height',height:height},window.location.origin);}catch(_e){}
   }
   window.addEventListener('load',reportHeight);
@@ -626,6 +627,10 @@ renderBossOptions();updateBoss();
   }
   setTimeout(reportHeight,250);
   setTimeout(reportHeight,900);
+  setTimeout(reportHeight,1800);
+  document.addEventListener('input',()=>setTimeout(reportHeight,80));
+  document.addEventListener('change',()=>setTimeout(reportHeight,80));
+  document.addEventListener('click',()=>setTimeout(reportHeight,180));
 })();
 </script>
 </body>
