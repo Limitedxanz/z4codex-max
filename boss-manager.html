@@ -239,12 +239,15 @@ html,body{height:auto!important;min-height:0!important;overflow:visible!importan
 
 </style></head>
 <body>
-<nav class="site-nav" aria-label="Main navigation">
+<nav aria-label="Main navigation" class="site-nav">
 <a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a>
 <div class="nav-links">
 <a class="nav-link" href="index.html">Home</a>
-<a class="nav-link active" aria-current="page" href="simulation.html">Simulation</a>
+<a class="nav-link" href="simulation.html">Simulation</a>
 <a class="nav-link" href="feedback.html">Feedback</a>
+<a class="nav-link role-nav" id="itemManageNav" href="item.html" hidden>Item Manage</a>
+<a class="nav-link role-nav" id="setBonusNav" href="bonus-set.html" hidden>Bonus Set</a>
+<a class="nav-link role-nav" id="bossManageNav" href="boss-manage.html" hidden>Boss Manage</a>
 <a class="nav-link" href="admin.html">Login</a>
 </div></nav>
 <section class="z4-announcement" id="z4Announcement" aria-label="ประกาศจาก Z4 CODEX">
@@ -633,5 +636,6 @@ renderBossOptions();updateBoss();
   document.addEventListener('click',()=>setTimeout(reportHeight,180));
 })();
 </script>
+<script src="./assets/js/role-nav.js"></script>
 </body>
 </html>

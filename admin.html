@@ -62,7 +62,17 @@ html, body, button, input, select, textarea, option, optgroup,
 </style>
 </head>
 <body>
-<nav aria-label="Main navigation" class="site-nav"><a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a><div class="nav-links"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="simulation.html">Simulation</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link active" href="admin.html">Login</a></div></nav>
+<nav aria-label="Main navigation" class="site-nav">
+<a class="nav-brand" href="index.html">Z4 <span>CODEX</span></a>
+<div class="nav-links">
+<a class="nav-link" href="index.html">Home</a>
+<a class="nav-link" href="simulation.html">Simulation</a>
+<a class="nav-link" href="feedback.html">Feedback</a>
+<a class="nav-link role-nav" id="itemManageNav" href="item.html" hidden>Item Manage</a>
+<a class="nav-link role-nav" id="setBonusNav" href="bonus-set.html" hidden>Bonus Set</a>
+<a class="nav-link role-nav" id="bossManageNav" href="boss-manage.html" hidden>Boss Manage</a>
+<a class="nav-link" href="admin.html">Login</a>
+</div></nav>
 <main class="container">
 <section class="login-wrap panel" id="loginView">
 <div class="eyebrow">Z4 CODEX / SECURE AREA</div><h2>Login</h2><p class="sub">เข้าสู่ระบบเพื่อจัดการรายการไอเทมและตรวจสอบ Feedback</p>
@@ -72,13 +82,6 @@ html, body, button, input, select, textarea, option, optgroup,
 <section class="login-wrap panel hidden" id="deniedView"><h2>ไม่มีสิทธิ์เข้าถึง</h2><p class="sub">บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin ใน Z4 CODEX</p><div class="btn-row"><button class="btn secondary" id="deniedLogout">ออกจากระบบ</button><a class="btn" href="index.html">กลับหน้าหลัก</a></div></section>
 <section class="hidden" id="dashboardView">
 <header class="page-head"><div><div class="eyebrow">CONTROL CENTER</div><h1>Login Dashboard</h1><p class="sub">จัดการ Item Submission และ Feedback ของ Z4 CODEX</p></div><div class="topbar"><span class="user-chip" id="userEmail"></span><button class="btn secondary small" id="refreshButton">รีเฟรชข้อมูล</button><button class="btn danger small" id="logoutButton">ออกจากระบบ</button></div></header>
-<section class="panel" id="simulationBossAdminPanel" hidden style="margin:14px 0;padding:16px;border:1px solid rgba(245,160,0,.4);border-radius:12px;background:#15120d">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
- <div><div class="eyebrow">SIMULATION DATABASE</div><h2 style="margin:3px 0 5px;color:#ffc400">จัดการข้อมูลบอสและ Skill Damage</h2><p class="sub" style="margin:0">เพิ่ม แก้ไข ลบข้อมูลบอส และจัดการภาพบอสสำหรับหน้า Simulation</p></div>
- <a class="btn secondary small" href="boss-manager.html" target="_blank" rel="noopener">เปิดหน้าเต็ม</a>
-</div>
-<iframe id="simulationBossManagerFrame" src="boss-manager.html" title="Boss and Skill Manager" loading="eager" style="display:block;width:100%;height:420px;min-height:0;border:1px solid #3b300f;border-radius:10px;background:#080808;overflow:hidden"></iframe>
-</section>
 <section class="panel" id="announcementAdminPanel" hidden style="margin:14px 0;padding:16px;border:1px solid rgba(245,160,0,.4);border-radius:12px;background:#15120d">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="eyebrow">SITE ANNOUNCEMENT</div><h2 style="margin:3px 0 5px;color:#ffc400">จัดการ Announcement Bar</h2><p class="sub" style="margin:0">ข้อความจะแสดงใต้ Logo ในหน้า Home และ Feedback โดยไม่ต้อง Deploy ใหม่</p></div><label style="display:flex;align-items:center;gap:8px"><input id="announcementEnabled" type="checkbox" checked> เปิดแสดงประกาศ</label></div>
   <label for="announcementMessage" style="display:block;margin:12px 0 5px">ข้อความประกาศ</label>
@@ -157,24 +160,11 @@ async function checkAdmin(session){
   if(error){show("loginView");setLoginMessage("ตรวจสอบสิทธิ์ไม่สำเร็จ: "+error.message,true);return;}
   if(!data){show("deniedView");return;}
   currentRole=String(data.role||"").toLowerCase();
-  const simulationBossAdminPanel=$("#simulationBossAdminPanel");
-  if(simulationBossAdminPanel)simulationBossAdminPanel.hidden=!["owner","admin"].includes(currentRole);
   const itemManageNav=$("#itemManageNav");
   const canSeeManagerTabs=["owner","admin"].includes(currentRole);
   if(itemManageNav) itemManageNav.hidden=!canSeeManagerTabs;
   if($("#setBonusNav")) $("#setBonusNav").hidden=!canSeeManagerTabs;
   show("dashboardView");
-  // The manager iframe may have initialized before the user signed in (as a public visitor).
-  // Reload it only after the parent page has confirmed the Admin/Owner session so it can
-  // read the persisted Supabase session and immediately load the boss database.
-  if(canSeeManagerTabs && simulationBossAdminPanel){
-    const managerFrame=$("#simulationBossManagerFrame");
-    if(managerFrame){
-      const frameUrl=new URL(managerFrame.getAttribute("src") || "boss-manager.html", window.location.href);
-      frameUrl.searchParams.set("authRefresh", String(Date.now()));
-      managerFrame.src=frameUrl.toString();
-    }
-  }
   await Promise.all([loadSubmissions(),loadPublishedItems(),loadAnnouncementAdmin()]);
 }
 
@@ -405,7 +395,7 @@ $("#publishedQueue")?.addEventListener("click",async e=>{
   }
 });
 
-async function signOut(){await db.auth.signOut();currentUser=null;currentRole=null;publishedItems=[];if($("#simulationBossAdminPanel"))$("#simulationBossAdminPanel").hidden=true;if($("#itemManageNav"))$("#itemManageNav").hidden=true;if($("#setBonusNav"))$("#setBonusNav").hidden=true;show("loginView");}
+async function signOut(){await db.auth.signOut();currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;if($("#setBonusNav"))$("#setBonusNav").hidden=true;show("loginView");}
 $("#loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const btn=$("#loginButton");btn.disabled=true;btn.textContent="กำลังเข้าสู่ระบบ...";
   const {data,error}=await db.auth.signInWithPassword({email:$("#loginEmail").value.trim(),password:$("#loginPassword").value});
@@ -617,17 +607,6 @@ $("#queue").addEventListener("click",async e=>{
   await loadSubmissions();
 });
 
-window.addEventListener("message",(event)=>{
-  if(event.origin!==window.location.origin)return;
-  if(event.data?.type!=="z4-boss-manager-height")return;
-  const frame=$("#simulationBossManagerFrame");
-  const height=Number(event.data.height);
-  if(frame && Number.isFinite(height) && height>150 && height<5000){
-    frame.style.height=Math.ceil(height+12)+"px";
-    frame.style.minHeight="0";
-  }
-});
-
 (async()=>{const {data,error}=await db.auth.getSession();if(error){setLoginMessage(error.message,true);return;}await checkAdmin(data.session);})();
 db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentRole=null;publishedItems=[];if($("#itemManageNav"))$("#itemManageNav").hidden=true;if($("#setBonusNav"))$("#setBonusNav").hidden=true;show("loginView");}});
 
@@ -676,5 +655,6 @@ $("#modWordList").addEventListener("click",async e=>{
   const del=e.target.closest("[data-delete-mod-word]");if(del){if(!confirm("ยืนยันลบคำนี้ออกจากรายการคัดกรอง?"))return;const {error}=await db.from("moderation_words").delete().eq("id",del.dataset.deleteModWord);modMessage(error?"ลบไม่สำเร็จ: "+error.message:"ลบคำเรียบร้อยแล้ว",!!error);await loadModerationWords();}
 });
 </script>
+<script src="./assets/js/role-nav.js"></script>
 </body></html>
 <!-- Trigger Vercel Production Deployment -->
