@@ -699,9 +699,17 @@ function renderSlots(rootId, rows, selection, additions, groupName){
     root.appendChild(r);
   });
 }
+function updateEmptyOrbButtons(){
+  const hasOrb = selection => Array.from({length:9},(_,i)=>selection["orb"+(i+1)]).some(item=>!!item);
+  const normalButton=document.getElementById("emptyNormalOrbs");
+  const deButton=document.getElementById("emptyDEOrbs");
+  if(normalButton) normalButton.hidden=!hasOrb(normalPicked);
+  if(deButton) deButton.hidden=!hasOrb(picked);
+}
 function render(){
   renderSlots("normalRows", NORMAL_ROWS, normalPicked, normalExtra, "normal");
   renderSlots("rows", DE_ROWS, picked, extra, "de");
+  updateEmptyOrbButtons();
   renderPanel();
 }
 // ล้างเฉพาะข้อมูลในกลุ่มที่เลือก โดยไม่กระทบอีกกลุ่มหรือฐานข้อมูล
