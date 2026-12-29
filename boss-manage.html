@@ -237,6 +237,32 @@ html,body{height:auto!important;min-height:0!important;overflow:visible!importan
 .boss-manager-card .boss-editor-hint{padding-bottom:6px!important}
 .boss-manager-card .manager-form-heading{margin:2px 0 7px!important}
 
+
+/* Boss Manage: compact layout, matching the Simulation dark/orange theme */
+body{padding:12px!important}
+.wrap{width:min(calc(100% - 24px),1120px)!important;max-width:1120px!important;margin:0 auto!important}
+h1{font-size:25px!important;margin:2px 0 4px!important}
+.sub{font-size:12px!important;margin:0 0 12px!important}
+.card{padding:13px!important;margin-bottom:10px!important;border-radius:10px!important}
+.section-head{margin-bottom:8px!important}
+.boss-manager-card{padding:14px!important}
+.boss-manager-card .section-title{font-size:14px!important}
+.boss-manager-card .field{margin-bottom:8px!important}
+.boss-manager-card .field label{font-size:11px!important;margin-bottom:4px!important}
+.boss-manager-card input,.boss-manager-card select,.boss-manager-card textarea{min-height:34px!important;padding:7px 10px!important;font-size:12px!important}
+.boss-manager-card textarea{min-height:58px!important}
+.boss-manager-card .boss-summary,.boss-manager-card .boss-overview,.boss-manager-card .boss-preview{padding:9px!important;gap:8px!important}
+.boss-manager-card .stats{gap:7px!important}
+.boss-manager-card .stat{min-height:48px!important;padding:7px 9px!important}
+.boss-manager-card .stat strong{font-size:14px!important}
+.boss-manager-card button{min-height:34px!important;padding:7px 12px!important;font-size:11px!important}
+.boss-manager-card .manager-actions{gap:7px!important}
+@media(max-width:760px){
+ body{padding:8px!important}
+ .wrap{width:100%!important}
+ .boss-manager-card{padding:10px!important}
+}
+
 </style></head>
 <body>
 <nav aria-label="Main navigation" class="site-nav">

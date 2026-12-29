@@ -148,6 +148,190 @@ h1{font-size:30px!important;margin:4px 0 7px!important}
  .boss-grid>.field{grid-column:1/-1}
  .boss-avatar{width:50px!important;height:50px!important}
 }
+
+/* EasyDonate widgets — same sizing and settings as Home */
+#easyDonateLeaderboard {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    width: min(245px, calc(100vw - 24px));
+    max-height: min(310px, calc(100vh - 24px));
+    z-index: 100000;
+    border: 1px solid rgba(255, 190, 0, .72);
+    border-radius: 14px;
+    overflow: hidden;
+    color: #292929;
+    background: #f8f8fb;
+    box-shadow: 0 10px 32px rgba(0,0,0,.55);
+    font-family: Arial, "Noto Sans Thai", sans-serif;
+  }
+  #easyDonateLeaderboard .ed-head {
+    position: relative;
+    padding: 12px 42px 9px 12px;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(115deg, #142b55, #073a3b);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  #easyDonateLeaderboardClose {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    z-index: 2;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 8px;
+    color: #fff;
+    background: rgba(0,0,0,.72);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  #easyDonateLeaderboardClose:hover { background: #b88600; }
+  #easyDonateLeaderboard .ed-list {
+    display: grid;
+    gap: 7px;
+    padding: 8px;
+    max-height: min(340px, calc(100vh - 76px));
+    overflow-y: auto;
+  }
+  #easyDonateLeaderboard .ed-card {
+    padding: 8px 9px 7px;
+    border: 1px solid var(--ed-border, #d5d9e3);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(0,0,0,.08);
+  }
+  #easyDonateLeaderboard .ed-card.ed-rank-1 { --ed-accent:#f5b400; --ed-border:#f5b400; }
+  #easyDonateLeaderboard .ed-card.ed-rank-2 { --ed-accent:#aab5c9; --ed-border:#aab5c9; }
+  #easyDonateLeaderboard .ed-card.ed-rank-3 { --ed-accent:#ce8047; --ed-border:#ce8047; }
+  #easyDonateLeaderboard .ed-card.ed-rank-4 { --ed-accent:#ffad00; --ed-border:#e7eaf0; }
+  #easyDonateLeaderboard .ed-topline {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  #easyDonateLeaderboard .ed-rank {
+    display: grid;
+    place-items: center;
+    flex: 0 0 25px;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    color: #222;
+    background: var(--ed-accent, #f5b400);
+    font-size: 13px;
+    font-weight: 800;
+  }
+  #easyDonateLeaderboard .ed-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #303030;
+    font-size: 15px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #easyDonateLeaderboard .ed-amount {
+    flex: 0 0 auto;
+    color: #f39800;
+    font-size: 17px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  #easyDonateLeaderboard .ed-track {
+    height: 6px;
+    margin: 7px 0 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #e7e8ee;
+  }
+  #easyDonateLeaderboard .ed-bar {
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: var(--ed-accent, #f5b400);
+  }
+  #easyDonateLeaderboard .ed-note {
+    color: #777987;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  #easyDonateLeaderboard .ed-state {
+    padding: 18px 12px;
+    color: #555;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #easyDonateLeaderboard .ed-foot {
+    padding: 0 10px 8px;
+    color: #888;
+    text-align: right;
+    font-size: 9px;
+  }
+  @media (max-width: 600px) {
+    #easyDonateLeaderboard {
+      top: 8px;
+      left: 8px;
+      width: min(260px, calc(100vw - 16px));
+      max-height: min(340px, calc(100vh - 16px));
+    }
+    #easyDonateLeaderboard .ed-list {
+      max-height: min(285px, calc(100vh - 68px));
+    }
+    #easyDonateLeaderboard .ed-name { font-size: 13px; }
+    #easyDonateLeaderboard .ed-amount { font-size: 15px; }
+  }
+
+
+/* ===== Extracted style block ===== */
+
+
+  #z4DonateNpcWidget {
+    position: fixed;
+    right: clamp(12px, 1.4vw, 26px);
+    bottom: 10px;
+    z-index: 90000;
+    width: clamp(105px, 9vw, 150px);
+    pointer-events: none;
+    user-select: none;
+  }
+  #z4DonateNpcWidget .z4-npc-link {
+    display: block;
+    width: 100%;
+    line-height: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    border-radius: 14px;
+    transition: transform .18s ease, filter .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #z4DonateNpcWidget .z4-npc-link:hover {
+    transform: translateY(-4px) scale(1.02);
+    filter: drop-shadow(0 5px 12px rgba(255,145,0,.32));
+  }
+  #z4DonateNpcWidget .z4-npc-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(30vh, 300px);
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  /* Hide the complete image before it can overlap the main planner. */
+  @media (max-width: 1100px), (max-height: 680px) {
+    #z4DonateNpcWidget { display: none !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #z4DonateNpcWidget .z4-npc-link { transition: none; }
+  }
+
 </style>
 </head>
 <body>
@@ -483,5 +667,23 @@ renderBossOptions();updateBoss();
 </script>
 </script><script src="./assets/js/announcement.js"></script>
 <script src="./assets/js/role-nav.js"></script>
+
+<!-- EasyDonate leaderboard: same widget and close behavior as Home -->
+<section aria-label="ตารางอันดับผู้สนับสนุน" id="easyDonateLeaderboard">
+  <div class="ed-head">ผู้สนับสนุนใจดี</div>
+  <button aria-label="ปิดตารางผู้สนับสนุน" id="easyDonateLeaderboardClose" title="ปิด" type="button">×</button>
+  <div aria-live="polite" class="ed-list" id="easyDonateLeaderboardList">
+    <div class="ed-state">กำลังโหลดอันดับผู้สนับสนุน...</div>
+  </div>
+  <div class="ed-foot" id="easyDonateLeaderboardUpdated"></div>
+</section>
+<!-- Floating EasyDonate support image, same asset and sizing as Home -->
+<aside aria-label="สนับสนุน Z4 Codex" id="z4DonateNpcWidget">
+  <a aria-label="คลิกเพื่อสนับสนุน Z4 Codex ผ่าน EasyDonate (เปิดแท็บใหม่)" class="z4-npc-link" href="https://ezdn.app/z4codex" rel="noopener noreferrer" target="_blank" title="คลิกเพื่อสนับสนุน Z4 Codex">
+    <img alt="เลี้ยงข้าว Dev พร้อม QR Code สำหรับสนับสนุน Z4 Codex" class="z4-npc-image" loading="lazy" src="img/donate-widget/donate-complete.png"/>
+  </a>
+</aside>
+<script src="./assets/js/index-widget.js"></script>
+
 </body>
 </html>
